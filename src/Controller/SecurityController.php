@@ -13,7 +13,9 @@ final class SecurityController extends AbstractController
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
         if ($this->getUser() !== null) {
-            return $this->redirectToRoute('admin');
+            return $this->redirectToRoute(
+                $this->isGranted('ROLE_LIBRARIAN') ? 'admin' : 'member_dashboard',
+            );
         }
 
         return $this->render('security/login.html.twig', [

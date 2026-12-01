@@ -25,8 +25,27 @@ class CopyRepository extends ServiceEntityRepository
     /** @return list<Copy> */
     public function findAvailableForEdition(Edition $edition): array
     {
-        return $this->createQueryBuilder('copy')
-            ->where('copy.edition = :edition')
+        $editionId = $edition->getId();
+        if ($editionId === null) {
+            return [];
+        }
+
+        return $this->findAvailableForEditions([$editionId]);
+    }
+
+    /**
+     * @param list<int> $editionIds
+     *
+     * @return list<Copy>
+     */
+    public function findAvailableForEditions(array $editionIds, ?int $branchId = null): array
+    {
+        if ($editionIds === []) {
+            return [];
+        }
+
+        $queryBuilder = $this->createQueryBuilder('copy')
+            ->where('copy.edition IN (:editionIds)')
             ->andWhere('copy.condition = :good')
             ->andWhere('NOT EXISTS (
                 SELECT loan.id FROM App\Entity\Loan loan
@@ -41,14 +60,22 @@ class CopyRepository extends ServiceEntityRepository
                 SELECT transfer.id FROM App\Entity\Transfer transfer
                 WHERE transfer.copy = copy AND transfer.status = :activeTransfer
             )')
-            ->setParameter('edition', $edition)
+            ->setParameter('editionIds', $editionIds)
             ->setParameter('good', CopyCondition::GOOD->value)
             ->setParameter('activeLoan', LoanStatus::ACTIVE->value)
             ->setParameter('activeReservations', [
                 ReservationStatus::IN_TRANSIT->value,
                 ReservationStatus::READY_FOR_PICKUP->value,
             ])
-            ->setParameter('activeTransfer', TransferStatus::IN_TRANSIT->value)
+            ->setParameter('activeTransfer', TransferStatus::IN_TRANSIT->value);
+
+        if ($branchId !== null) {
+            $queryBuilder->join('copy.branch', 'branch')
+                ->andWhere('branch.id = :branchId')
+                ->setParameter('branchId', $branchId);
+        }
+
+        return $queryBuilder
             ->orderBy('copy.id', 'ASC')
             ->getQuery()
             ->getResult();

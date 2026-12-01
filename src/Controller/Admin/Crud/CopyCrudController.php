@@ -6,6 +6,7 @@ use App\Entity\Copy;
 use App\Entity\Reservation;
 use App\Enum\CopyCondition;
 use App\Enum\EditionFormat;
+use App\Enum\ReservationStatus;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
@@ -62,16 +63,21 @@ final class CopyCrudController extends AdminCrudController
 
     public function configureActions(Actions $actions): Actions
     {
-        $canBorrowOrTransfer = fn (Copy $copy): bool => $copy->getCondition() === CopyCondition::GOOD
+        $canStartTransfer = fn (Copy $copy): bool => $copy->getCondition() === CopyCondition::GOOD
             && $copy->isAvailable()
             && $this->entityManager->getRepository(Reservation::class)->findNextWaitingForEdition($copy->getEdition()) === null;
+        $canBorrow = fn (Copy $copy): bool => $canStartTransfer($copy)
+            || ($copy->getCondition() === CopyCondition::GOOD
+                && $copy->getAssignedReservation()?->getStatus() === ReservationStatus::READY_FOR_PICKUP
+                && $copy->getAssignedReservation()?->getHoldUntil() !== null
+                && $copy->getAssignedReservation()?->getHoldUntil() > new \DateTimeImmutable());
 
         $borrow = Action::new('borrowCopy', 'Emprunter')
             ->linkToRoute('admin_circulation_borrow', static fn (Copy $copy): array => ['id' => $copy->getId()])
-            ->displayIf($canBorrowOrTransfer);
+            ->displayIf($canBorrow);
         $transfer = Action::new('startTransfer', 'Transférer')
             ->linkToRoute('admin_circulation_transfer_start', static fn (Copy $copy): array => ['id' => $copy->getId()])
-            ->displayIf($canBorrowOrTransfer);
+            ->displayIf($canStartTransfer);
         $damage = Action::new('markDamaged', 'Marquer endommagé')
             ->linkToRoute('admin_circulation_copy_damage', static fn (Copy $copy): array => ['id' => $copy->getId()])
             ->displayIf(static fn (Copy $copy): bool => $copy->getCondition() === CopyCondition::GOOD);

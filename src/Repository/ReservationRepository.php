@@ -26,6 +26,18 @@ class ReservationRepository extends ServiceEntityRepository
         return $this->createQueueQuery($edition)->getQuery()->getOneOrNullResult();
     }
 
+    /** @return list<Reservation> */
+    public function findAllForMember(MemberProfile $memberProfile): array
+    {
+        return $this->createQueryBuilder('reservation')
+            ->where('reservation.memberProfile = :member')
+            ->setParameter('member', $memberProfile)
+            ->orderBy('reservation.createdAt', 'DESC')
+            ->addOrderBy('reservation.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findActiveForMemberAndEdition(MemberProfile $memberProfile, Edition $edition): ?Reservation
     {
         return $this->createQueryBuilder('reservation')

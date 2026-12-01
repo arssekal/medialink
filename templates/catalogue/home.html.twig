@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}MediaLink — Catalogue des médiathèques{% endblock %}
+
+{% block body %}
+    <section class="hero-panel p-4 p-lg-5 mb-5">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <p class="text-uppercase text-primary fw-semibold mb-2">Le réseau près de chez vous</p>
+                <h1 class="display-5 fw-bold">Vos prochaines découvertes commencent ici.</h1>
+                <p class="lead text-secondary">Explorez le catalogue des médiathèques et retrouvez des livres, des bandes dessinées et des DVD.</p>
+                <form action="{{ path('catalogue_index') }}" method="get" class="row g-2">
+                    <div class="col-sm">
+                        <label class="visually-hidden" for="home-search">Titre, auteur ou ISBN</label>
+                        <input class="form-control form-control-lg" id="home-search" name="q" placeholder="Titre, auteur ou ISBN">
+                    </div>
+                    <div class="col-sm-auto">
+                        <button class="btn btn-primary btn-lg" type="submit">Rechercher</button>
+                    </div>
+                </form>
+            </div>
+            <div class="col-lg-5 text-center">
+                <div class="display-1" aria-hidden="true">▤</div>
+                <p class="mb-0 text-secondary">Un catalogue partagé entre vos médiathèques.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h5">Chercher un document</h2>
+                <p class="text-secondary">Recherchez par titre, auteur ou ISBN, puis filtrez par format, site et disponibilité.</p>
+                <a href="{{ path('catalogue_index') }}" class="btn btn-outline-primary">Parcourir le catalogue</a>
+            </div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h5">Gérer vos emprunts</h2>
+                <p class="text-secondary">Consultez vos prêts, vos réservations, votre historique et vos pénalités.</p>
+                <a href="{{ path('member_dashboard') }}" class="btn btn-outline-primary">Mon espace adhérent</a>
+            </div></div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100"><div class="card-body">
+                <h2 class="h5">Se connecter</h2>
+                <p class="text-secondary">Accédez aux services selon votre profil adhérent ou équipe de médiathèque.</p>
+                <a href="{{ path('app_login') }}" class="btn btn-outline-primary">Connexion</a>
+            </div></div>
+        </div>
+    </section>
+{% endblock %}

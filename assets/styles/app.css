@@ -1,3 +1,46 @@
+:root {
+    --medialink-ink: #1d2b3a;
+    --medialink-blue: #145da0;
+}
+
 body {
-    background-color: skyblue;
+    color: var(--medialink-ink);
+    min-height: 100vh;
+}
+
+.hero-panel {
+    background: linear-gradient(120deg, #eaf3fb, #f8fbff);
+    border-radius: 1rem;
+}
+
+.catalogue-card {
+    height: 100%;
+}
+
+.book-cover {
+    align-items: center;
+    background: #eaf3fb;
+    color: #46627e;
+    display: flex;
+    justify-content: center;
+    min-height: 9rem;
+}
+
+.login-card {
+    background: #fff;
+    border: 1px solid #e3e8ee;
+    border-radius: .75rem;
+    box-shadow: 0 .5rem 2rem #172b4d18;
+    margin: 4rem auto;
+    max-width: 28rem;
+    padding: 2rem;
+}
+
+.login-card label {
+    font-weight: 600;
+    margin-top: 1rem;
+}
+
+.login-card input {
+    margin-top: .35rem;
 }

@@ -9,8 +9,8 @@ pénalités, ainsi que les transferts entre sites.
 
 - Symfony 7.4 et PHP 8.4.
 - MySQL 8.4 avec Doctrine ORM et Doctrine Migrations.
-- Back-office EasyAdmin pour les opérations de niveau 1; le front adhérent
-  reste à développer et le sujet laisse son choix libre.
+- Back-office EasyAdmin pour le personnel et catalogue public/espace adhérent
+  réalisés avec Twig, Bootstrap 5 et AssetMapper.
 - Open Library est l'API prévue pour l'import par ISBN au niveau 4.
 
 ## État actuel
@@ -38,7 +38,7 @@ confirme que les mappings et le schéma MySQL sont synchronisés.
 |---|---|
 | 1 — Modéliser | Modèle documenté, 14 entités Doctrine, 6 enums, repositories, migration initiale exécutée, fixtures chargées et back-office EasyAdmin avec connexion du personnel. |
 | 2 — Règles | Services transactionnels de prêts, réservations, transferts et pénalités implémentés; règles de disponibilité, limites, FIFO, prolongation, pertes, dommages et échéances vérifiées par les tests PHPUnit sur MySQL isolé. |
-| 3 — Produit | Back-office du personnel connecté aux services de circulation, avec actions autorisées par état; les parcours adhérent, recherche publique et statistiques restent à réaliser. |
+| 3 — Produit | Catalogue public consultable avec recherche, filtres, pagination et disponibilités par site; espace adhérent avec prêts, historique, réservations, pénalités et actions de réservation/prolongation. Les statistiques restent à réaliser. |
 | 4 — API externe | Non implémenté : aucun import Open Library n'est présent. |
 | 5 — Livrer | Partiel : Compose démarre MySQL et Mailpit, mais ne lance pas l'application PHP ni un serveur web. `INSTALL.md` et validation sur machine propre restent à réaliser. |
 
@@ -48,9 +48,24 @@ création et l'annulation de réservations, les transferts, et la mise en
 réparation ou restauration d'exemplaires. Les pénalités et enregistrements
 historiques restent non modifiables directement. La commande
 `app:reservations:expire` expire les réservations dont la fenêtre de retrait
-est arrivée à échéance. Aucun catalogue public ni espace adhérent n'est encore
-fourni. `docker compose up` démarre MySQL et Mailpit, pas une application
-accessible dans un navigateur.
+est arrivée à échéance.
+
+Le niveau 3 comprend une page d'accueil, un catalogue public paginé avec
+recherche par titre/auteur/ISBN, filtres de format, médiathèque et disponibilité,
+ainsi qu'une fiche œuvre affichant les éditions et les exemplaires disponibles
+par site. Les adhérents connectés disposent d'un tableau de bord présentant
+leurs prêts en cours, échéances, historique, réservations et pénalités. Ils
+peuvent réserver une édition, annuler leurs réservations actives et prolonger
+leurs prêts quand la file de réservation le permet. Toutes les opérations de
+circulation passent par les services métier; les mutations adhérent sont
+limitées à leurs propres dossiers et protégées par POST et CSRF. Les comptes
+adhérents sont redirigés vers leur espace et le personnel vers `/admin` après
+connexion. Les statistiques du niveau 3 ne sont pas encore implémentées.
+`docker compose up` démarre MySQL et Mailpit, pas l'application PHP.
+
+Accès local après démarrage de l'application : page d'accueil à `/`, catalogue
+à `/catalogue`, connexion à `/login`, espace adhérent à `/mon-espace` et
+administration du personnel à `/admin`.
 
 ## Documents du projet
 
@@ -140,8 +155,10 @@ php bin/console doctrine:schema:validate --env=test
 php vendor/bin/phpunit --configuration phpunit.dist.xml
 ```
 
-Les 35 tests vérifiés (117 assertions) couvrent les règles de circulation, les
-actions back-office, les autorisations et le rejet d'un formulaire sans jeton
+Les 46 tests vérifiés (159 assertions) couvrent les règles de circulation, les
+actions back-office, la recherche et les filtres du catalogue, les redirections
+de connexion par rôle, l'accès et la propriété des dossiers adhérents, le
+retrait d'une réservation attribuée et le rejet d'un formulaire sans jeton
 CSRF. Les tests ouvrent une transaction par test et l'annulent; ils ne
 chargent ni ne modifient la base de développement. Vérifiez la base affichée par
 `php bin/console doctrine:migrations:status --env=test` avant tout test si la
@@ -156,10 +173,10 @@ php bin/console app:reservations:expire
 
 ## Prochaines étapes
 
-1. Construire les parcours de l'espace adhérent.
-2. Ajouter la recherche publique et les statistiques.
-3. Intégrer Open Library par ISBN, en import unitaire et par lot.
-4. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider
+1. Ajouter les statistiques de rotation, documents les plus empruntés et
+   documents jamais empruntés.
+2. Intégrer Open Library par ISBN, en import unitaire et par lot.
+3. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider
    l'installation sur une machine propre.
 
 ## Livrables du challenge

@@ -18,6 +18,7 @@ use App\Enum\LoanStatus;
 use App\Enum\ReservationStatus;
 use App\Enum\TransferStatus;
 use App\Service\LoanService;
+use App\Service\ReservationService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -238,5 +239,49 @@ final class CirculationControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/copy');
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString($actionRoute, $crawler->html());
+    }
+
+    public function testReservedCopyPickupIsRestrictedToTheAssignedMember(): void
+    {
+        $otherToken = bin2hex(random_bytes(6));
+        $otherAccount = new Account('other-'.$otherToken.'@example.test', 'test-hash');
+        $otherPlan = new SubscriptionPlan('OTHER'.$otherToken, 'Other plan', 3, 14);
+        $otherMember = new MemberProfile($otherAccount, $otherPlan, 'OTHER-'.$otherToken);
+        foreach ([$otherAccount, $otherPlan, $otherMember] as $entity) {
+            $this->entityManager->persist($entity);
+        }
+        $this->entityManager->flush();
+
+        static::getContainer()->get(ReservationService::class)->place(
+            $this->edition->getId(),
+            $this->member->getId(),
+            $this->source->getId(),
+        );
+        $this->client->loginUser($this->librarian);
+        $url = '/admin/circulation/copies/'.$this->copy->getId().'/borrow';
+        $crawler = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        $options = $crawler->filter('select[name="form[memberProfile]"] option')->each(
+            static fn ($option): ?string => $option->attr('value'),
+        );
+        self::assertContains((string) $this->member->getId(), $options);
+        self::assertNotContains((string) $otherMember->getId(), $options);
+
+        $csrfToken = $crawler->filter('input[name="form[_token]"]')->attr('value');
+        $this->client->request('POST', $url, [
+            'form' => [
+                '_token' => $csrfToken,
+                'memberProfile' => (string) $otherMember->getId(),
+            ],
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(0, $this->entityManager->getRepository(Loan::class)->findBy(['copy' => $this->copy]));
+
+        $crawler = $this->client->request('GET', $url);
+        $form = $crawler->selectButton('Enregistrer l’emprunt')->form();
+        $form['form[memberProfile]'] = (string) $this->member->getId();
+        $this->client->submit($form);
+        self::assertResponseRedirects('/admin');
+        self::assertCount(1, $this->entityManager->getRepository(Loan::class)->findBy(['copy' => $this->copy]));
     }
 }

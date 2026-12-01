@@ -19,6 +19,7 @@ use App\Repository\MemberProfileRepository;
 use App\Service\LoanService;
 use App\Service\ReservationService;
 use App\Service\TransferService;
+use App\Ui\CirculationMessage;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -44,16 +45,26 @@ final class CirculationController extends AbstractController
     public function borrow(int $id, Request $request): Response
     {
         $copy = $this->findEntity(Copy::class, $id);
-        $this->requireCopyAvailable($copy, true);
+        $this->requireBorrowEligible($copy);
+        $assignedReservation = $copy->getAssignedReservation();
         $form = $this->createFormBuilder(null, ['method' => 'POST', 'csrf_token_id' => 'circulation_borrow'])
             ->add('memberProfile', EntityType::class, [
                 'class' => MemberProfile::class,
                 'choice_label' => static fn (MemberProfile $member): string => (string) $member,
-                'query_builder' => static fn (MemberProfileRepository $repository) => $repository->createQueryBuilder('mp')
-                    ->join('mp.account', 'a')
-                    ->andWhere('a.isActive = :active')
-                    ->setParameter('active', true)
-                    ->orderBy('mp.memberNumber', 'ASC'),
+                'query_builder' => static function (MemberProfileRepository $repository) use ($assignedReservation) {
+                    $queryBuilder = $repository->createQueryBuilder('mp')
+                        ->join('mp.account', 'a')
+                        ->andWhere('a.isActive = :active')
+                        ->setParameter('active', true)
+                        ->orderBy('mp.memberNumber', 'ASC');
+
+                    if ($assignedReservation !== null) {
+                        $queryBuilder->andWhere('mp.id = :assignedMember')
+                            ->setParameter('assignedMember', $assignedReservation->getMemberProfile()->getId());
+                    }
+
+                    return $queryBuilder;
+                },
                 'label' => 'Adhérent',
                 'placeholder' => 'Choisir un adhérent',
             ])
@@ -299,7 +310,7 @@ final class CirculationController extends AbstractController
             $operation();
             $this->addFlash('success', $successMessage);
         } catch (CirculationException $exception) {
-            $this->addFlash('danger', $exception->getMessage());
+            $this->addFlash('danger', CirculationMessage::forException($exception));
         }
     }
 
@@ -343,5 +354,18 @@ final class CirculationController extends AbstractController
             || ($mustServeQueue && $this->entityManager->getRepository(Reservation::class)->findNextWaitingForEdition($copy->getEdition()) !== null)) {
             throw $this->createNotFoundException('Cet exemplaire n’est pas disponible pour cette opération.');
         }
+    }
+
+    private function requireBorrowEligible(Copy $copy): void
+    {
+        $reservation = $copy->getAssignedReservation();
+        if ($copy->getCondition() === CopyCondition::GOOD
+            && $reservation?->getStatus() === ReservationStatus::READY_FOR_PICKUP
+            && $reservation->getHoldUntil() !== null
+            && $reservation->getHoldUntil() > new \DateTimeImmutable()) {
+            return;
+        }
+
+        $this->requireCopyAvailable($copy, true);
     }
 }

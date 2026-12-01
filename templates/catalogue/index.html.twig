@@ -1,0 +1,96 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Catalogue | MediaLink{% endblock %}
+
+{% block body %}
+    <header class="mb-4">
+        <h1 class="h2">Catalogue</h1>
+        <p class="text-secondary mb-0">{{ total }} œuvre{{ total == 1 ? '' : 's' }} trouvée{{ total == 1 ? '' : 's' }}.</p>
+    </header>
+
+    <form method="get" action="{{ path('catalogue_index') }}" class="card card-body mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-4">
+                <label class="form-label" for="catalogue-search">Titre, auteur ou ISBN</label>
+                <input class="form-control" id="catalogue-search" name="q" value="{{ search }}" maxlength="100">
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="catalogue-format">Format</label>
+                <select class="form-select" id="catalogue-format" name="format">
+                    <option value="">Tous les formats</option>
+                    {% for value, label in formats %}
+                        <option value="{{ value }}"{{ selected_format == value ? ' selected' : '' }}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <label class="form-label" for="catalogue-branch">Médiathèque</label>
+                <select class="form-select" id="catalogue-branch" name="branch">
+                    <option value="">Toutes les médiathèques</option>
+                    {% for branch in branches %}
+                        <option value="{{ branch.id }}"{{ selected_branch == branch.id ? ' selected' : '' }}>{{ branch.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-2">
+                <label class="form-label" for="catalogue-availability">Disponibilité</label>
+                <select class="form-select" id="catalogue-availability" name="availability">
+                    <option value="">Toutes</option>
+                    <option value="available"{{ selected_availability == 'available' ? ' selected' : '' }}>Disponible</option>
+                    <option value="unavailable"{{ selected_availability == 'unavailable' ? ' selected' : '' }}>Indisponible</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-lg-1 d-grid">
+                <button class="btn btn-primary" type="submit">Filtrer</button>
+            </div>
+        </div>
+    </form>
+
+    {% if works is empty %}
+        <div class="alert alert-info">Aucune œuvre ne correspond à ces critères.</div>
+    {% else %}
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+            {% for work in works %}
+                <div class="col">
+                    <article class="card catalogue-card">
+                        <div class="book-cover" aria-hidden="true">MediaLink</div>
+                        <div class="card-body">
+                            <h2 class="h5"><a class="text-decoration-none" href="{{ path('catalogue_show', {id: work.id}) }}">{{ work.title }}</a></h2>
+                            {% if work.authors|length %}
+                                <p class="text-secondary mb-2">
+                                    {{ work.authors|map(author => author.contributor.displayName)|join(', ') }}
+                                </p>
+                            {% else %}
+                                <p class="text-secondary mb-2">Auteur non renseigné</p>
+                            {% endif %}
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for edition in work.editions %}
+                                    <span class="badge text-bg-light border">
+                                        {% if edition.format.value == 'BOOK' %}Livre{% elseif edition.format.value == 'COMIC' %}Bande dessinée{% else %}DVD{% endif %}
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-0 pt-0">
+                            <a class="btn btn-sm btn-outline-primary" href="{{ path('catalogue_show', {id: work.id}) }}">Voir les éditions</a>
+                        </div>
+                    </article>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if last_page > 1 %}
+            <nav class="mt-4" aria-label="Pagination du catalogue">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item{{ page <= 1 ? ' disabled' : '' }}">
+                        <a class="page-link" href="{{ path('catalogue_index', app.request.query.all|merge({page: page - 1})) }}" aria-label="Page précédente">Précédent</a>
+                    </li>
+                    <li class="page-item disabled"><span class="page-link">Page {{ page }} sur {{ last_page }}</span></li>
+                    <li class="page-item{{ page >= last_page ? ' disabled' : '' }}">
+                        <a class="page-link" href="{{ path('catalogue_index', app.request.query.all|merge({page: page + 1})) }}" aria-label="Page suivante">Suivant</a>
+                    </li>
+                </ul>
+            </nav>
+        {% endif %}
+    {% endif %}
+{% endblock %}

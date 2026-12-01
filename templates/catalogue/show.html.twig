@@ -1,0 +1,86 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ work.title }} | MediaLink{% endblock %}
+
+{% block body %}
+    <nav aria-label="Fil d’Ariane" class="mb-3">
+        <a href="{{ path('catalogue_index') }}">Catalogue</a> <span class="text-secondary">/ {{ work.title }}</span>
+    </nav>
+    <header class="mb-4">
+        <h1 class="h2">{{ work.title }}</h1>
+        {% if work.authors|length %}
+            <p class="lead text-secondary">{{ work.authors|map(author => author.contributor.displayName)|join(', ') }}</p>
+        {% endif %}
+        {% if work.description %}
+            <p class="col-lg-9">{{ work.description }}</p>
+        {% endif %}
+    </header>
+
+    <h2 class="h4 mb-3">Éditions et disponibilités</h2>
+    {% for edition in work.editions %}
+        <section class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between gap-2">
+                    <div>
+                        <h3 class="h5 mb-1">
+                            {% if edition.format.value == 'BOOK' %}Livre{% elseif edition.format.value == 'COMIC' %}Bande dessinée{% else %}DVD{% endif %}
+                            {% if edition.publicationYear %}<span class="text-secondary fw-normal">· {{ edition.publicationYear }}</span>{% endif %}
+                        </h3>
+                        <p class="text-secondary mb-3">
+                            {% if edition.publisher %}{{ edition.publisher }}{% endif %}
+                            {% if edition.isbn %}{% if edition.publisher %} · {% endif %}ISBN {{ edition.isbn }}{% endif %}
+                        </p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th scope="col">Médiathèque</th><th scope="col">Disponibilité</th></tr></thead>
+                        <tbody>
+                            {% for branch in branches %}
+                                {% set editionCopies = total_copies[edition.id][branch.id] ?? 0 %}
+                                {% if editionCopies > 0 %}
+                                    {% set available = available_copies[edition.id][branch.id] ?? 0 %}
+                                    <tr>
+                                        <td>{{ branch.name }}</td>
+                                        <td>
+                                            {% if available > 0 %}
+                                                <span class="badge text-bg-success">{{ available }} disponible{{ available == 1 ? '' : 's' }}</span>
+                                            {% else %}
+                                                <span class="badge text-bg-secondary">Aucun disponible</span>
+                                            {% endif %}
+                                            <span class="text-secondary small">sur {{ editionCopies }} exemplaire{{ editionCopies == 1 ? '' : 's' }}</span>
+                                        </td>
+                                    </tr>
+                                {% endif %}
+                            {% else %}
+                                <tr><td colspan="2" class="text-secondary">Aucun exemplaire catalogué.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if is_granted('ROLE_MEMBER') %}
+                    {% if branches is not empty %}
+                        <form class="row g-2 align-items-end" method="post" action="{{ path('member_reservation_create', {id: edition.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('member_reserve_edition_' ~ edition.id) }}">
+                            <div class="col-sm-7 col-md-5">
+                                <label class="form-label" for="pickup-{{ edition.id }}">Réserver cette édition · retrait</label>
+                                <select class="form-select" name="pickup_branch" id="pickup-{{ edition.id }}" required>
+                                    <option value="">Choisir une médiathèque</option>
+                                    {% for branch in branches %}
+                                        <option value="{{ branch.id }}">{{ branch.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-sm-auto"><button class="btn btn-primary" type="submit">Réserver</button></div>
+                        </form>
+                    {% endif %}
+                {% else %}
+                    <p class="mb-0"><a href="{{ path('app_login') }}">Connectez-vous comme adhérent</a> pour réserver.</p>
+                {% endif %}
+            </div>
+        </section>
+    {% else %}
+        <div class="alert alert-info">Aucune édition n’est encore associée à cette œuvre.</div>
+    {% endfor %}
+{% endblock %}

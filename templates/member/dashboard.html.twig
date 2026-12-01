@@ -1,0 +1,138 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon espace adhérent | MediaLink{% endblock %}
+
+{% block body %}
+    <header class="mb-4">
+        <p class="text-uppercase text-primary fw-semibold mb-1">Espace adhérent</p>
+        <h1 class="h2">Bonjour, {{ member.account.email }}</h1>
+        <p class="text-secondary mb-0">Numéro adhérent : {{ member.memberNumber }} · Formule : {{ member.subscriptionPlan.name }}</p>
+    </header>
+
+    <section class="mb-5">
+        <h2 class="h4">Prêts en cours <span class="badge text-bg-light border">{{ active_loans|length }}</span></h2>
+        {% if active_loans is empty %}
+            <p class="text-secondary">Vous n’avez aucun prêt en cours.</p>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-striped align-middle">
+                    <thead><tr><th>Document</th><th>Médiathèque</th><th>Emprunté le</th><th>À rendre le</th><th>Action</th></tr></thead>
+                    <tbody>
+                        {% for loan in active_loans %}
+                            <tr>
+                                <td><a href="{{ path('catalogue_show', {id: loan.copy.edition.work.id}) }}">{{ loan.copy.edition.work.title }}</a><div class="small text-secondary">{{ loan.copy.inventoryCode }}</div></td>
+                                <td>{{ loan.copy.branch.name }}</td>
+                                <td>{{ loan.borrowedAt|date('d/m/Y') }}</td>
+                                <td>
+                                    {{ loan.dueAt|date('d/m/Y') }}
+                                    {% if loan.dueAt < date('now') %}<span class="badge text-bg-danger ms-1">En retard</span>{% endif %}
+                                </td>
+                                <td>
+                                    {% if can_renew[loan.id] ?? false %}
+                                        <form method="post" action="{{ path('member_loan_renew', {id: loan.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('member_renew_' ~ loan.id) }}">
+                                            <button class="btn btn-sm btn-outline-primary" type="submit">Prolonger</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="small text-secondary">Réservation en attente</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="mb-5">
+        <h2 class="h4">Mes réservations</h2>
+        {% if reservations is empty %}
+            <p class="text-secondary">Vous n’avez aucune réservation.</p>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-striped align-middle">
+                    <thead><tr><th>Œuvre</th><th>Retrait</th><th>État</th><th>Créée le</th><th>Action</th></tr></thead>
+                    <tbody>
+                        {% for reservation in reservations %}
+                            {% set statusLabel = {
+                                'WAITING': 'En attente',
+                                'IN_TRANSIT': 'En transfert',
+                                'READY_FOR_PICKUP': 'Prête au retrait',
+                                'FULFILLED': 'Empruntée',
+                                'CANCELLED': 'Annulée',
+                                'EXPIRED': 'Expirée'
+                            }[reservation.status.value] %}
+                            <tr>
+                                <td><a href="{{ path('catalogue_show', {id: reservation.edition.work.id}) }}">{{ reservation.edition.work.title }}</a></td>
+                                <td>{{ reservation.pickupBranch.name }}</td>
+                                <td>
+                                    {{ statusLabel }}
+                                    {% if reservation.status.value == 'READY_FOR_PICKUP' and reservation.holdUntil %}
+                                        <div class="small text-secondary">À retirer avant le {{ reservation.holdUntil|date('d/m/Y à H:i') }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>{{ reservation.createdAt|date('d/m/Y') }}</td>
+                                <td>
+                                    {% if reservation.status.value in ['WAITING', 'IN_TRANSIT', 'READY_FOR_PICKUP'] %}
+                                        <form method="post" action="{{ path('member_reservation_cancel', {id: reservation.id}) }}" onsubmit="return confirm('Annuler cette réservation ?')">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('member_cancel_reservation_' ~ reservation.id) }}">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Annuler</button>
+                                        </form>
+                                    {% else %}
+                                        <span class="text-secondary">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="mb-5">
+        <h2 class="h4">Historique des prêts</h2>
+        {% if loan_history is empty %}
+            <p class="text-secondary">Aucun prêt clôturé dans votre historique.</p>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead><tr><th>Document</th><th>Emprunté le</th><th>Clôture</th><th>État</th></tr></thead>
+                    <tbody>
+                        {% for loan in loan_history %}
+                            <tr>
+                                <td>{{ loan.copy.edition.work.title }}</td>
+                                <td>{{ loan.borrowedAt|date('d/m/Y') }}</td>
+                                <td>{{ loan.returnedAt ? loan.returnedAt|date('d/m/Y') : (loan.lostAt ? loan.lostAt|date('d/m/Y') : '—') }}</td>
+                                <td>{{ loan.status.value == 'RETURNED' ? 'Rendu' : 'Perdu' }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+
+    <section>
+        <h2 class="h4">Pénalités</h2>
+        {% if penalties is empty %}
+            <p class="text-secondary">Aucune pénalité enregistrée.</p>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead><tr><th>Document</th><th>Calculée le</th><th>Montant</th></tr></thead>
+                    <tbody>
+                        {% for penalty in penalties %}
+                            <tr>
+                                <td>{{ penalty.loan.copy.edition.work.title }}</td>
+                                <td>{{ penalty.assessedAt|date('d/m/Y') }}</td>
+                                <td>{{ penalty.amount|number_format(2, ',', ' ') }} MAD</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

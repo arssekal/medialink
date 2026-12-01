@@ -55,6 +55,20 @@ class LoanRepository extends ServiceEntityRepository
         );
     }
 
+    /** @return list<Loan> */
+    public function findHistoryForMember(MemberProfile $memberProfile): array
+    {
+        return $this->createQueryBuilder('loan')
+            ->where('loan.memberProfile = :member')
+            ->andWhere('loan.status != :active')
+            ->setParameter('member', $memberProfile)
+            ->setParameter('active', LoanStatus::ACTIVE->value)
+            ->orderBy('loan.borrowedAt', 'DESC')
+            ->addOrderBy('loan.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
     public function findForUpdate(int $id): ?Loan
     {
         $this->assertActiveTransaction();
