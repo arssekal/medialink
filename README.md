@@ -5,9 +5,9 @@ du challenge PFE EMC. Le besoin porte sur le catalogue d'œuvres, éditions et
 exemplaires de deux sites, les adhérents, les prêts et réservations, les
 pénalités, ainsi que les transferts entre sites.
 
-## Stack prévue
+## Stack
 
-- Symfony 7.4 et PHP 8.2 ou ultérieur.
+- Symfony 7.4 et PHP 8.4.
 - MySQL 8.4 avec Doctrine ORM et Doctrine Migrations.
 - Interface à définir dans les niveaux produit; le front est libre selon le
   sujet.
@@ -15,23 +15,29 @@ pénalités, ainsi que les transferts entre sites.
 
 ## État actuel
 
-Le dépôt contient le squelette Symfony et la configuration de la base MySQL
-8.4 avec volume persistant, healthcheck, publication locale sur le port 3307 et
-Mailpit. La configuration Compose a été validée avec `docker compose config`.
-Les documents de conception sont maintenant présents dans `docs/`.
+Le projet utilise Symfony 7.4, PHP 8.4 et MySQL 8.4. Compose configure MySQL
+avec un volume persistant, un healthcheck et une publication locale sur le port
+3307, ainsi que Mailpit. La configuration Compose a été validée.
+
+Le niveau 1 dispose maintenant de 14 entités Doctrine, 6 enums, leurs
+repositories et une migration initiale exécutée. Cette migration crée les
+tables métier et la table d'infrastructure `messenger_messages`, avec clés
+étrangères, index, contraintes d'unicité et contraintes `CHECK`. La validation
+Doctrine confirme que les mappings et le schéma MySQL sont synchronisés.
 
 | Niveau | État réel |
 |---|---|
-| 1 — Modéliser | Modèle documenté dans [`docs/MODELE.md`](docs/MODELE.md); entités PHP, migrations, données de démonstration et back-office non implémentés. |
-| 2 — Règles | Non implémenté : règles métier et tests automatisés restent à écrire. |
-| 3 — Produit | Non implémenté : comptes applicatifs, rôles métier, interface, recherche et statistiques restent à réaliser. |
+| 1 — Modéliser | Modèle documenté et 14 entités Doctrine, 6 enums et repositories implémentés. Migration initiale exécutée; mappings et schéma validés. Données de démonstration et back-office à faire. |
+| 2 — Règles | Structures de cycle de vie, FIFO et points de verrouillage préparés dans le domaine et les repositories. Les services de circulation, scénarios complets et tests automatisés restent à réaliser. |
+| 3 — Produit | `Account` fournit les interfaces d'authentification Symfony; parcours de connexion, autorisations métier, interface, recherche et statistiques restent à réaliser. |
 | 4 — API externe | Non implémenté : aucun import Open Library n'est présent. |
-| 5 — Livrer | Partiel : Compose configure MySQL et Mailpit, mais ne lance pas encore l'application PHP ni un serveur web. `INSTALL.md`, migrations automatisées et test sur machine propre restent à réaliser. |
+| 5 — Livrer | Partiel : Compose démarre MySQL et Mailpit, mais ne lance pas l'application PHP ni un serveur web. `INSTALL.md` et validation sur machine propre restent à réaliser. |
 
-À ce stade, le dossier `src/` ne contient pas d'entités ou de contrôleurs
-métier; `migrations/` ne contient pas de migrations et `tests/` ne contient
-pas de cas de test. La configuration actuelle de `docker compose up` concerne
-MySQL et Mailpit, pas une application complète accessible dans un navigateur.
+Les entités et repositories ne constituent pas encore une application
+fonctionnelle : aucun contrôleur, service métier complet, fixture ou parcours
+utilisateur n'est livré. `tests/` ne contient pas encore de tests du domaine.
+`docker compose up` démarre MySQL et Mailpit, pas une application accessible
+dans un navigateur.
 
 ## Documents du projet
 
@@ -42,22 +48,24 @@ MySQL et Mailpit, pas une application complète accessible dans un navigateur.
 
 ## Démarrage
 
-Le démarrage complet de MediaLink n'est pas encore disponible. Le Compose
-actuel configure les services MySQL et Mailpit; l'application web, ses
-migrations et ses données de démonstration restent à intégrer. Les variables
-d'environnement d'exemple sont dans [`.env.example`](.env.example); elles ne
-doivent pas être utilisées comme identifiants de production.
+Le Compose actuel démarre MySQL et Mailpit. Avec PHP et les dépendances
+installées localement, la migration peut être vérifiée ou appliquée avec
+`php bin/console doctrine:migrations:status` et
+`php bin/console doctrine:migrations:migrate`. Elle est déjà appliquée dans la
+base de développement utilisée pour ce dépôt. Les variables d'environnement
+d'exemple sont dans [`.env.example`](.env.example); elles ne doivent pas être
+utilisées comme identifiants de production.
 
 ## Prochaines étapes
 
-1. Implémenter les entités du modèle et leurs migrations.
-2. Ajouter des données de démonstration et les opérations principales de
-   gestion du catalogue, des membres et des prêts.
-3. Implémenter les transactions et tests des règles du niveau 2.
-4. Ajouter les comptes, rôles, vues adhérent et bibliothécaire, recherche et
-   statistiques.
-5. Intégrer Open Library par ISBN, en import unitaire et par lot.
-6. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider
+1. Ajouter des fixtures et les services transactionnels du catalogue, des
+   membres, des prêts, réservations et transferts.
+2. Écrire des tests automatisés des règles métier et des opérations
+   concurrentes.
+3. Ajouter les parcours d'authentification, les vues adhérent et
+   bibliothécaire, la recherche et les statistiques.
+4. Intégrer Open Library par ISBN, en import unitaire et par lot.
+5. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider
    l'installation sur une machine propre.
 
 ## Livrables du challenge
