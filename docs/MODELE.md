@@ -424,9 +424,11 @@ empêche l'emprunt de l'exemplaire.
   `PenaltyService` appliquent les règles transactionnelles et le verrouillage
   pessimiste. Les règles sont couvertes par 27 tests PHPUnit (62 assertions)
   exécutés sur une base MySQL de test isolée.
-- **Niveau 3 :** `Account`, `MemberProfile` et les rôles prévoient les comptes;
-  l'authentification du personnel existe, mais le catalogue public, l'espace
-  adhérent et les statistiques restent à construire.
+- **Niveau 3 :** catalogue public avec recherche et espace adhérent connectés
+  aux services de circulation; EasyAdmin présente un tableau de bord
+  statistique avec indicateurs, filtres, tableaux et graphiques. Les statistiques
+  sont des agrégats sur prêts, exemplaires et éditions; les limites du filtre
+  de médiathèque dans l'historique sont documentées dans [`DECISIONS.md`](./DECISIONS.md).
 - **Niveau 4 :** ISBN, Work, Edition et Contributor permettent l'import Open
   Library à implémenter.
 - **Niveau 5 :** ce modèle ne remplace pas l'environnement Docker complet,

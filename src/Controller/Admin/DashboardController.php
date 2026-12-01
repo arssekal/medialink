@@ -15,12 +15,13 @@ use App\Controller\Admin\Crud\SubscriptionPlanCrudController;
 use App\Controller\Admin\Crud\TransferCrudController;
 use App\Controller\Admin\Crud\WorkAuthorCrudController;
 use App\Controller\Admin\Crud\WorkCrudController;
+use App\Repository\BranchRepository;
+use App\Service\StatisticsService;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
-use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
-use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -28,14 +29,72 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_LIBRARIAN')]
 class DashboardController extends AbstractDashboardController
 {
+    public function __construct(
+        private readonly StatisticsService $statisticsService,
+        private readonly BranchRepository $branchRepository,
+        private readonly RequestStack $requestStack,
+    ) {
+    }
+
     public function index(): Response
     {
-        return $this->redirect(
-            $this->container->get(AdminUrlGenerator::class)
-                ->setController(WorkCrudController::class)
-                ->setAction(Action::INDEX)
-                ->generateUrl(),
-        );
+        $request = $this->requestStack->getCurrentRequest()
+            ?? throw new \LogicException('The statistics dashboard requires an active HTTP request.');
+        $today = new \DateTimeImmutable('today');
+        $defaultStart = $today->modify('first day of this month')->modify('-11 months');
+        $startInput = $request->query->get('start');
+        $endInput = $request->query->get('end');
+        $startDate = $startInput === null ? $defaultStart : $this->parseDate($startInput);
+        $endDate = $endInput === null ? $today : $this->parseDate($endInput);
+        $filterError = $startDate === null || $endDate === null;
+
+        if (!$filterError) {
+            $monthSpan = ((int) $endDate->format('Y') - (int) $startDate->format('Y')) * 12
+                + (int) $endDate->format('n') - (int) $startDate->format('n');
+            $filterError = $startDate > $endDate || $monthSpan > 59;
+        }
+
+        if ($filterError) {
+            $startDate = $defaultStart;
+            $endDate = $today;
+        }
+
+        $branches = $this->branchRepository->findBy([], ['name' => 'ASC']);
+        $branchInput = $request->query->get('branch');
+        $branchId = null;
+        if ($branchInput !== null && $branchInput !== '') {
+            $validatedBranchId = filter_var($branchInput, FILTER_VALIDATE_INT);
+            if ($validatedBranchId === false || $validatedBranchId <= 0 || $this->branchRepository->find($validatedBranchId) === null) {
+                $filterError = true;
+            } else {
+                $branchId = $validatedBranchId;
+            }
+        }
+
+        return $this->render('admin/statistics.html.twig', [
+            'statistics' => $this->statisticsService->getDashboardStatistics($startDate, $endDate, $branchId),
+            'branches' => $branches,
+            'start_date' => $startDate->format('Y-m-d'),
+            'end_date' => $endDate->format('Y-m-d'),
+            'selected_branch' => $branchId,
+            'filter_error' => $filterError,
+        ]);
+    }
+
+    private function parseDate(mixed $value): ?\DateTimeImmutable
+    {
+        if (!is_string($value)) {
+            return null;
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+        $errors = \DateTimeImmutable::getLastErrors();
+
+        return $date !== false
+            && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
+            && $date->format('Y-m-d') === $value
+                ? $date
+                : null;
     }
 
     public function configureDashboard(): Dashboard
@@ -48,6 +107,7 @@ class DashboardController extends AbstractDashboardController
 
     public function configureMenuItems(): iterable
     {
+        yield MenuItem::linkToDashboard('Statistiques', 'fa fa-chart-line');
         yield MenuItem::section('Catalogue');
         yield MenuItem::linkTo(WorkCrudController::class, 'Œuvres', 'fa fa-book');
         yield MenuItem::linkTo(EditionCrudController::class, 'Éditions', 'fa fa-book-open');

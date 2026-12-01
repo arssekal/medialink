@@ -38,7 +38,7 @@ confirme que les mappings et le schéma MySQL sont synchronisés.
 |---|---|
 | 1 — Modéliser | Modèle documenté, 14 entités Doctrine, 6 enums, repositories, migration initiale exécutée, fixtures chargées et back-office EasyAdmin avec connexion du personnel. |
 | 2 — Règles | Services transactionnels de prêts, réservations, transferts et pénalités implémentés; règles de disponibilité, limites, FIFO, prolongation, pertes, dommages et échéances vérifiées par les tests PHPUnit sur MySQL isolé. |
-| 3 — Produit | Catalogue public consultable avec recherche, filtres, pagination et disponibilités par site; espace adhérent avec prêts, historique, réservations, pénalités et actions de réservation/prolongation. Les statistiques restent à réaliser. |
+| 3 — Produit | Catalogue public, espace adhérent et tableau de bord EasyAdmin avec indicateurs, rapports filtrables, tableaux et graphiques. |
 | 4 — API externe | Non implémenté : aucun import Open Library n'est présent. |
 | 5 — Livrer | Partiel : Compose démarre MySQL et Mailpit, mais ne lance pas l'application PHP ni un serveur web. `INSTALL.md` et validation sur machine propre restent à réaliser. |
 
@@ -60,7 +60,12 @@ leurs prêts quand la file de réservation le permet. Toutes les opérations de
 circulation passent par les services métier; les mutations adhérent sont
 limitées à leurs propres dossiers et protégées par POST et CSRF. Les comptes
 adhérents sont redirigés vers leur espace et le personnel vers `/admin` après
-connexion. Les statistiques du niveau 3 ne sont pas encore implémentées.
+connexion. Le tableau de bord `/admin` fournit les compteurs d'inventaire,
+d'adhérents, de prêts actifs et en retard, le taux de rotation, les œuvres les
+plus empruntées, celles jamais empruntées, l'activité mensuelle et les prêts
+par format. Les filtres de dates et de médiathèque s'appliquent aux agrégats
+historiques; les formules et limites, notamment l'absence de site historique
+sur les prêts, sont précisées dans [`docs/DECISIONS.md`](docs/DECISIONS.md).
 `docker compose up` démarre MySQL et Mailpit, pas l'application PHP.
 
 Accès local après démarrage de l'application : page d'accueil à `/`, catalogue
@@ -155,11 +160,13 @@ php bin/console doctrine:schema:validate --env=test
 php vendor/bin/phpunit --configuration phpunit.dist.xml
 ```
 
-Les 46 tests vérifiés (159 assertions) couvrent les règles de circulation, les
-actions back-office, la recherche et les filtres du catalogue, les redirections
-de connexion par rôle, l'accès et la propriété des dossiers adhérents, le
-retrait d'une réservation attribuée et le rejet d'un formulaire sans jeton
-CSRF. Les tests ouvrent une transaction par test et l'annulent; ils ne
+Les 50 tests vérifiés (195 assertions) couvrent les règles de circulation,
+les actions back-office, la recherche et les filtres du catalogue, les
+redirections de connexion par rôle, l'accès et la propriété des dossiers
+adhérents, le retrait d'une réservation attribuée, les calculs statistiques,
+les plages de dates, les jeux de données vides, l'accès réservé au personnel et
+le rejet d'un formulaire sans jeton CSRF. Les tests ouvrent une transaction
+par test et l'annulent; ils ne
 chargent ni ne modifient la base de développement. Vérifiez la base affichée par
 `php bin/console doctrine:migrations:status --env=test` avant tout test si la
 configuration locale a été personnalisée.
@@ -173,10 +180,8 @@ php bin/console app:reservations:expire
 
 ## Prochaines étapes
 
-1. Ajouter les statistiques de rotation, documents les plus empruntés et
-   documents jamais empruntés.
-2. Intégrer Open Library par ISBN, en import unitaire et par lot.
-3. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider
+1. Intégrer Open Library par ISBN, en import unitaire et par lot.
+2. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider
    l'installation sur une machine propre.
 
 ## Livrables du challenge

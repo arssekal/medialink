@@ -1,0 +1,224 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Tableau de bord statistique{% endblock %}
+
+{% block main %}
+    <style>
+        .statistics-grid {
+            display: grid;
+            gap: 1rem;
+            grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+        }
+
+        .statistics-card,
+        .statistics-panel {
+            background: var(--body-bg, #fff);
+            border: 1px solid var(--border-color, #e3e8ee);
+            border-radius: .65rem;
+            box-shadow: 0 .15rem .5rem rgb(20 40 60 / 5%);
+        }
+
+        .statistics-card {
+            padding: 1.15rem;
+        }
+
+        .statistics-card-label {
+            color: var(--text-color, #596979);
+            font-size: .9rem;
+            margin-bottom: .4rem;
+        }
+
+        .statistics-card-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        .statistics-panel {
+            height: 100%;
+            padding: 1.25rem;
+        }
+
+        .statistics-chart {
+            min-height: 17rem;
+            position: relative;
+        }
+    </style>
+
+    <div class="content-panel">
+        {% if filter_error %}
+            <div class="alert alert-warning" role="alert">
+                Un ou plusieurs filtres étaient invalides. Les dates ont été réinitialisées si nécessaire et toute médiathèque invalide a été ignorée.
+            </div>
+        {% endif %}
+
+        <form class="card card-body mb-4" method="get" action="{{ path('admin') }}">
+            <div class="row g-3 align-items-end">
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label" for="statistics-start">Du</label>
+                    <input class="form-control" type="date" id="statistics-start" name="start" value="{{ start_date }}" required>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <label class="form-label" for="statistics-end">Au</label>
+                    <input class="form-control" type="date" id="statistics-end" name="end" value="{{ end_date }}" required>
+                </div>
+                <div class="col-sm-8 col-lg-4">
+                    <label class="form-label" for="statistics-branch">Médiathèque</label>
+                    <select class="form-select" id="statistics-branch" name="branch">
+                        <option value="">Toutes les médiathèques</option>
+                        {% for branch in branches %}
+                            <option value="{{ branch.id }}"{{ selected_branch == branch.id ? ' selected' : '' }}>{{ branch.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-4 col-lg-2 d-grid">
+                    <button class="btn btn-primary" type="submit">Appliquer</button>
+                </div>
+            </div>
+            <p class="form-text mb-0 mt-2">La période porte sur les prêts démarrés; les indicateurs d’encours décrivent la situation actuelle. Maximum : 60 mois.</p>
+        </form>
+
+        <section class="statistics-grid mb-4" aria-label="Indicateurs actuels et période sélectionnée">
+            <article class="statistics-card">
+                <div class="statistics-card-label">Exemplaires au catalogue</div>
+                <div class="statistics-card-value">{{ statistics.inventory_count|number_format(0, ',', ' ') }}</div>
+            </article>
+            <article class="statistics-card">
+                <div class="statistics-card-label">Adhérents inscrits</div>
+                <div class="statistics-card-value">{{ statistics.member_count|number_format(0, ',', ' ') }}</div>
+                <div class="small text-secondary">Tous les sites</div>
+            </article>
+            <article class="statistics-card">
+                <div class="statistics-card-label">Prêts en cours</div>
+                <div class="statistics-card-value">{{ statistics.active_loan_count|number_format(0, ',', ' ') }}</div>
+            </article>
+            <article class="statistics-card">
+                <div class="statistics-card-label">Prêts en retard</div>
+                <div class="statistics-card-value text-danger">{{ statistics.overdue_loan_count|number_format(0, ',', ' ') }}</div>
+            </article>
+            <article class="statistics-card">
+                <div class="statistics-card-label">Prêts sur la période</div>
+                <div class="statistics-card-value">{{ statistics.period_loan_count|number_format(0, ',', ' ') }}</div>
+            </article>
+            <article class="statistics-card">
+                <div class="statistics-card-label">Taux de rotation sur la période</div>
+                <div class="statistics-card-value">{{ statistics.rotation_rate|number_format(2, ',', ' ') }}</div>
+                <div class="small text-secondary">prêts par exemplaire</div>
+            </article>
+        </section>
+
+        <section class="row g-3 mb-4">
+            <div class="col-12 col-xl-8">
+                <div class="statistics-panel">
+                    <h2 class="h5">Activité mensuelle des prêts</h2>
+                    <div class="statistics-chart"><canvas id="monthly-loans-chart" role="img" aria-label="Nombre de prêts commencés par mois"></canvas></div>
+                </div>
+            </div>
+            <div class="col-12 col-xl-4">
+                <div class="statistics-panel">
+                    <h2 class="h5">Prêts par format</h2>
+                    {% if statistics.loans_by_format is empty %}
+                        <p class="text-secondary">Aucun prêt sur cette période.</p>
+                    {% else %}
+                        <div class="statistics-chart"><canvas id="format-loans-chart" role="img" aria-label="Répartition des prêts par format de document"></canvas></div>
+                        <ul class="list-unstyled small mb-0">
+                            {% for format in statistics.loans_by_format %}
+                                <li class="d-flex justify-content-between"><span>{{ format.label }}</span><strong>{{ format.loan_count }}</strong></li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+
+        <section class="row g-3">
+            <div class="col-12 col-xl-6">
+                <div class="statistics-panel">
+                    <h2 class="h5">Documents les plus empruntés</h2>
+                    <p class="small text-secondary">Œuvres regroupées par titre · période sélectionnée</p>
+                    {% if statistics.top_documents is empty %}
+                        <p class="text-secondary">Aucun prêt sur cette période.</p>
+                    {% else %}
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead><tr><th>Œuvre</th><th class="text-end">Prêts</th></tr></thead>
+                                <tbody>
+                                    {% for document in statistics.top_documents %}
+                                        <tr>
+                                            <td><a href="{{ path('catalogue_show', {id: document.id}) }}">{{ document.title }}</a></td>
+                                            <td class="text-end">{{ document.loan_count }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-12 col-xl-6">
+                <div class="statistics-panel">
+                    <h2 class="h5">Documents jamais empruntés</h2>
+                    <p class="small text-secondary">Toute la durée de vie du catalogue · {{ statistics.never_borrowed_count }} œuvre{{ statistics.never_borrowed_count == 1 ? '' : 's' }}</p>
+                    {% if statistics.never_borrowed_documents is empty %}
+                        <p class="text-secondary">Aucun document correspondant à ce filtre.</p>
+                    {% else %}
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle">
+                                <thead><tr><th>Œuvre</th></tr></thead>
+                                <tbody>
+                                    {% for document in statistics.never_borrowed_documents %}
+                                        <tr><td><a href="{{ path('catalogue_show', {id: document.id}) }}">{{ document.title }}</a></td></tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% if statistics.never_borrowed_count > statistics.never_borrowed_documents|length %}
+                            <p class="small text-secondary mb-0">Affichage des {{ statistics.never_borrowed_documents|length }} premiers résultats.</p>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script>
+        const monthlyData = {{ statistics.monthly_activity|json_encode|raw }};
+        const formatData = {{ statistics.loans_by_format|json_encode|raw }};
+        const monthlyCanvas = document.getElementById('monthly-loans-chart');
+
+        if (monthlyCanvas) {
+            new Chart(monthlyCanvas, {
+                type: 'line',
+                data: {
+                    labels: monthlyData.map((item) => item.label),
+                    datasets: [{
+                        label: 'Prêts commencés',
+                        data: monthlyData.map((item) => item.loan_count),
+                        borderColor: '#2878b5',
+                        backgroundColor: 'rgba(40, 120, 181, .15)',
+                        fill: true,
+                        tension: .25,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+                },
+            });
+        }
+
+        const formatCanvas = document.getElementById('format-loans-chart');
+        if (formatCanvas) {
+            new Chart(formatCanvas, {
+                type: 'doughnut',
+                data: {
+                    labels: formatData.map((item) => item.label),
+                    datasets: [{ data: formatData.map((item) => item.loan_count) }],
+                },
+                options: { responsive: true, maintainAspectRatio: false },
+            });
+        }
+    </script>
+{% endblock %}

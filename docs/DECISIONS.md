@@ -136,11 +136,56 @@ unicité. Une fiche existante n'est jamais écrasée automatiquement.
 - Les prêts, transferts et pénalités historiques ne sont pas supprimés en
   cascade.
 
+## 2026-12-01 — Définitions des statistiques
+
+Le sujet demande un taux de rotation, les documents les plus empruntés et ceux
+qui n'ont jamais été empruntés, sans fixer de formule ni de période. Les choix
+suivants définissent les indicateurs du tableau de bord; ce sont des décisions
+d'implémentation, pas des exigences chiffrées du sujet.
+
+- **Taux de rotation** : nombre de prêts commencés pendant la période choisie,
+  divisé par le nombre d'exemplaires actuellement catalogués dans le réseau ou
+  dans la médiathèque sélectionnée. Le résultat est affiché en prêts par
+  exemplaire, arrondi à deux décimales; s'il n'y a aucun exemplaire, il vaut
+  `0`. Seuls les prêts dont `borrowedAt` est dans l'intervalle inclusif sont
+  comptés, quel que soit leur état actuel.
+- **Documents les plus empruntés** : les prêts de la période sont regroupés
+  par `Work` (les éditions et formats d'une même œuvre sont réunis), triés par
+  nombre décroissant, puis par titre et identifiant pour stabiliser les
+  ex-aequo. Le tableau affiche les dix premières œuvres.
+- **Documents jamais empruntés** : une œuvre a « jamais été empruntée » si
+  aucun prêt n'existe dans son historique, sans limite de date, et qu'au moins
+  un de ses exemplaires est actuellement catalogué. Avec un filtre de
+  médiathèque, seules les œuvres possédant actuellement au moins un exemplaire
+  dans cette médiathèque sont candidates; l'historique de prêt reste vérifié
+  sur l'ensemble du réseau. Le tableau en montre au plus dix et indique le
+  nombre total correspondant.
+- **Activité mensuelle** : les prêts sont comptés par mois de `borrowedAt`
+  dans la période et des mois sans emprunt sont affichés à zéro.
+- **Répartition par format** : les mêmes prêts de la période sont regroupés
+  par format de l'édition de l'exemplaire (`BOOK`, `COMIC`, `DVD`).
+- **Compteurs de situation** : l'inventaire est le nombre de lignes `Copy`
+  cataloguées (y compris les exemplaires endommagés ou déclarés perdus);
+  l'effectif est le nombre de `MemberProfile`; les prêts en cours ont le statut
+  `ACTIVE`; un prêt en cours est en retard si `dueAt` précède le début du jour
+  courant. Ces indicateurs décrivent l'état courant et ne sont pas bornés par
+  la période. Le filtre de médiathèque s'applique à l'inventaire et aux prêts
+  en cours/en retard; l'effectif reste global, car le modèle ne rattache pas
+  un adhérent à un site.
+- Le tableau de bord propose par défaut les douze derniers mois calendaires et
+  accepte une plage inclusive de dates allant jusqu'à 60 mois. Les rapports
+  d'activité et de rotation sont bornés par cette période; le filtre de site
+  est disponible pour chaque agrégat lié aux exemplaires.
+
+**Limite historique du filtre de médiathèque :** `Loan` référence l'exemplaire,
+mais ne conserve pas le site où le prêt a été enregistré. Les rapports
+historiques filtrés par site joignent donc `Copy.branch`, qui représente le
+site actuel de l'exemplaire. Après un transfert, un ancien prêt peut ainsi
+apparaître sous le site actuel plutôt que sous son site d'origine. Le modèle ne
+permet pas de reconstruire cette attribution passée.
+
 ## Points explicitement hors décision actuelle
 
-- Le sujet demande un taux de rotation, mais ne définit pas sa formule
-  statistique. Le schéma conserve prêts et exemplaires pour la calculer; sa
-  définition devra être documentée avant de figer le tableau de bord.
 - La durée de prêt est fournie par le plan. Le fuseau horaire métier et les
   règles de jours d'ouverture ne sont pas spécifiés; le premier développement
   utilisera des dates calendaires et le fuseau de l'application, sans calendrier
