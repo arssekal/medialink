@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ title }} — MediaLink{% endblock %}
+
+{% block body %}
+    <main class="container py-5">
+        <h1 class="h3 mb-3">{{ title }}</h1>
+        <p class="mb-4">{{ description }}</p>
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+        {{ form_end(form) }}
+        <a class="btn btn-link mt-3" href="{{ path('admin') }}">Retour au back-office</a>
+    </main>
+{% endblock %}

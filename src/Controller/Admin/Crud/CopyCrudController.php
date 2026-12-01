@@ -3,8 +3,11 @@
 namespace App\Controller\Admin\Crud;
 
 use App\Entity\Copy;
+use App\Entity\Reservation;
 use App\Enum\CopyCondition;
 use App\Enum\EditionFormat;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
@@ -55,6 +58,36 @@ final class CopyCrudController extends AdminCrudController
             'Endommagé' => CopyCondition::DAMAGED,
             'Perdu' => CopyCondition::LOST,
         ])->onlyOnDetail();
+    }
+
+    public function configureActions(Actions $actions): Actions
+    {
+        $canBorrowOrTransfer = fn (Copy $copy): bool => $copy->getCondition() === CopyCondition::GOOD
+            && $copy->isAvailable()
+            && $this->entityManager->getRepository(Reservation::class)->findNextWaitingForEdition($copy->getEdition()) === null;
+
+        $borrow = Action::new('borrowCopy', 'Emprunter')
+            ->linkToRoute('admin_circulation_borrow', static fn (Copy $copy): array => ['id' => $copy->getId()])
+            ->displayIf($canBorrowOrTransfer);
+        $transfer = Action::new('startTransfer', 'Transférer')
+            ->linkToRoute('admin_circulation_transfer_start', static fn (Copy $copy): array => ['id' => $copy->getId()])
+            ->displayIf($canBorrowOrTransfer);
+        $damage = Action::new('markDamaged', 'Marquer endommagé')
+            ->linkToRoute('admin_circulation_copy_damage', static fn (Copy $copy): array => ['id' => $copy->getId()])
+            ->displayIf(static fn (Copy $copy): bool => $copy->getCondition() === CopyCondition::GOOD);
+        $restore = Action::new('restoreCopy', 'Restaurer')
+            ->linkToRoute('admin_circulation_copy_restore', static fn (Copy $copy): array => ['id' => $copy->getId()])
+            ->displayIf(static fn (Copy $copy): bool => $copy->getCondition() === CopyCondition::DAMAGED);
+
+        return parent::configureActions($actions)
+            ->add(Crud::PAGE_INDEX, $borrow)
+            ->add(Crud::PAGE_DETAIL, $borrow)
+            ->add(Crud::PAGE_INDEX, $transfer)
+            ->add(Crud::PAGE_DETAIL, $transfer)
+            ->add(Crud::PAGE_INDEX, $damage)
+            ->add(Crud::PAGE_DETAIL, $damage)
+            ->add(Crud::PAGE_INDEX, $restore)
+            ->add(Crud::PAGE_DETAIL, $restore);
     }
 
     public function configureFilters(\EasyCorp\Bundle\EasyAdminBundle\Config\Filters $filters): \EasyCorp\Bundle\EasyAdminBundle\Config\Filters

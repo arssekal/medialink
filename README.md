@@ -24,26 +24,33 @@ repositories, une migration initiale exécutée et un jeu de fixtures
 reproductibles. Un back-office EasyAdmin est accessible à `/admin` aux
 bibliothécaires et administrateurs connectés. Les œuvres, éditions,
 exemplaires, contributeurs, crédits, médiathèques, formules et profils
-d'adhérents disposent de formulaires d'administration; prêts, réservations,
-transferts et pénalités sont consultables en lecture seule. La suppression des
-enregistrements est désactivée. La migration crée les tables métier et la table
-d'infrastructure `messenger_messages`, avec clés étrangères, index, contraintes
-d'unicité et contraintes `CHECK`. La validation Doctrine confirme que les
-mappings et le schéma MySQL sont synchronisés.
+d'adhérents disposent de formulaires d'administration. Les prêts,
+réservations et transferts disposent d'actions de circulation qui passent par
+les services transactionnels; les pénalités et les historiques restent en
+lecture seule. Les actions sont limitées aux états compatibles, utilisent des
+formulaires POST avec protection CSRF et sont réservées au personnel. La
+suppression des enregistrements est désactivée. La migration crée les tables
+métier et la table d'infrastructure `messenger_messages`, avec clés étrangères,
+index, contraintes d'unicité et contraintes `CHECK`. La validation Doctrine
+confirme que les mappings et le schéma MySQL sont synchronisés.
 
 | Niveau | État réel |
 |---|---|
 | 1 — Modéliser | Modèle documenté, 14 entités Doctrine, 6 enums, repositories, migration initiale exécutée, fixtures chargées et back-office EasyAdmin avec connexion du personnel. |
-| 2 — Règles | Services transactionnels de prêts, réservations, transferts et pénalités implémentés; règles de disponibilité, limites, FIFO, prolongation, pertes, dommages et échéances vérifiées par 27 tests PHPUnit sur MySQL isolé. |
-| 3 — Produit | Connexion et autorisation du personnel pour le back-office uniquement. Les parcours adhérent, autorisations métier détaillées, recherche publique et statistiques restent à réaliser. |
+| 2 — Règles | Services transactionnels de prêts, réservations, transferts et pénalités implémentés; règles de disponibilité, limites, FIFO, prolongation, pertes, dommages et échéances vérifiées par les tests PHPUnit sur MySQL isolé. |
+| 3 — Produit | Back-office du personnel connecté aux services de circulation, avec actions autorisées par état; les parcours adhérent, recherche publique et statistiques restent à réaliser. |
 | 4 — API externe | Non implémenté : aucun import Open Library n'est présent. |
 | 5 — Livrer | Partiel : Compose démarre MySQL et Mailpit, mais ne lance pas l'application PHP ni un serveur web. `INSTALL.md` et validation sur machine propre restent à réaliser. |
 
-Le back-office couvre les opérations de catalogue et de gestion de base; les
-prêts, réservations, transferts et pénalités y restent en lecture seule. Les
-services de niveau 2 sont appelables par le code, mais aucune nouvelle interface
-de circulation ou d'espace adhérent n'a été ajoutée. `docker compose up` démarre
-MySQL et Mailpit, pas une application accessible dans un navigateur.
+Le back-office couvre les opérations de catalogue et de gestion de base, ainsi
+que l'emprunt, le retour, le renouvellement, la déclaration de perte, la
+création et l'annulation de réservations, les transferts, et la mise en
+réparation ou restauration d'exemplaires. Les pénalités et enregistrements
+historiques restent non modifiables directement. La commande
+`app:reservations:expire` expire les réservations dont la fenêtre de retrait
+est arrivée à échéance. Aucun catalogue public ni espace adhérent n'est encore
+fourni. `docker compose up` démarre MySQL et Mailpit, pas une application
+accessible dans un navigateur.
 
 ## Documents du projet
 
@@ -105,7 +112,7 @@ php bin/console doctrine:fixtures:load --dry-run --no-interaction
 php bin/console doctrine:fixtures:load --no-interaction
 ```
 
-## Tests automatisés du niveau 2
+## Tests automatisés
 
 `phpunit.dist.xml` force `APP_ENV=test`; Doctrine ajoute le suffixe `_test` au
 nom de la base (soit `medialink_test` lorsque `TEST_TOKEN` n'est pas défini).
@@ -133,16 +140,23 @@ php bin/console doctrine:schema:validate --env=test
 php vendor/bin/phpunit --configuration phpunit.dist.xml
 ```
 
-Les tests vérifiés couvrent 27 scénarios (62 assertions). Ils ouvrent une
-transaction par test et l'annulent; ils ne chargent ni ne modifient la base de
-développement. Vérifiez la base affichée par
+Les 35 tests vérifiés (117 assertions) couvrent les règles de circulation, les
+actions back-office, les autorisations et le rejet d'un formulaire sans jeton
+CSRF. Les tests ouvrent une transaction par test et l'annulent; ils ne
+chargent ni ne modifient la base de développement. Vérifiez la base affichée par
 `php bin/console doctrine:migrations:status --env=test` avant tout test si la
 configuration locale a été personnalisée.
 
+Pour traiter périodiquement les réservations expirées, exécutez la commande
+depuis la racine du projet (par exemple avec une tâche planifiée) :
+
+```powershell
+php bin/console app:reservations:expire
+```
+
 ## Prochaines étapes
 
-1. Construire les parcours adhérent et les écrans de circulation du personnel,
-   en s'appuyant sur les services de niveau 2.
+1. Construire les parcours de l'espace adhérent.
 2. Ajouter la recherche publique et les statistiques.
 3. Intégrer Open Library par ISBN, en import unitaire et par lot.
 4. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider

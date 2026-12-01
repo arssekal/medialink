@@ -205,13 +205,13 @@ class LoanService
         });
     }
 
-    public function declareLost(int $copyId, ?\DateTimeImmutable $lostAt = null): Copy
+    public function declareLost(int $copyId, ?\DateTimeImmutable $lostAt = null, ?int $expectedActiveLoanId = null): Copy
     {
         $lostAt ??= new \DateTimeImmutable();
         $copySnapshot = $this->copyRepository->find($copyId)
             ?? throw new EntityNotFoundException(sprintf('Copy %d was not found.', $copyId));
 
-        return $this->entityManager->wrapInTransaction(function () use ($copyId, $lostAt, $copySnapshot): Copy {
+        return $this->entityManager->wrapInTransaction(function () use ($copyId, $lostAt, $copySnapshot, $expectedActiveLoanId): Copy {
             $this->editionRepository->findForUpdate($copySnapshot->getEdition()->getId())
                 ?? throw new EntityNotFoundException('The copy edition was not found.');
             $activeLoanSnapshot = $this->loanRepository->findActiveForCopy($copySnapshot);
@@ -227,6 +227,9 @@ class LoanService
             }
 
             $loan = $this->loanRepository->findActiveForCopyForUpdate($copy);
+            if ($expectedActiveLoanId !== null && $loan?->getId() !== $expectedActiveLoanId) {
+                throw new LoanNotActiveException('The selected loan is no longer active for this copy.');
+            }
             if ($loan !== null && $lostAt < $loan->getBorrowedAt()) {
                 throw new InvalidClosureDateException('A copy cannot be declared lost before its active loan starts.');
             }

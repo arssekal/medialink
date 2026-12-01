@@ -4,6 +4,8 @@ namespace App\Controller\Admin\Crud;
 
 use App\Entity\Edition;
 use App\Enum\EditionFormat;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
@@ -47,6 +49,16 @@ final class EditionCrudController extends AdminCrudController
             'DVD' => EditionFormat::DVD,
         ]);
         yield TextField::new('coverUrl', 'URL de couverture')->hideOnIndex();
+    }
+
+    public function configureActions(Actions $actions): Actions
+    {
+        $reserve = Action::new('createReservation', 'Créer une réservation')
+            ->linkToRoute('admin_circulation_reservation_new', static fn (Edition $edition): array => ['id' => $edition->getId()]);
+
+        return parent::configureActions($actions)
+            ->add(Crud::PAGE_INDEX, $reserve)
+            ->add(Crud::PAGE_DETAIL, $reserve);
     }
 
     public function configureFilters(\EasyCorp\Bundle\EasyAdminBundle\Config\Filters $filters): \EasyCorp\Bundle\EasyAdminBundle\Config\Filters

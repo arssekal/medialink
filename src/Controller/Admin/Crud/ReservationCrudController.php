@@ -4,6 +4,8 @@ namespace App\Controller\Admin\Crud;
 
 use App\Entity\Reservation;
 use App\Enum\ReservationStatus;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
@@ -45,6 +47,21 @@ final class ReservationCrudController extends ReadOnlyCrudController
         yield DateTimeField::new('createdAt', 'Créée le');
         yield DateTimeField::new('readyAt', 'Prête depuis le')->hideOnIndex();
         yield DateTimeField::new('holdUntil', 'À retirer avant le')->hideOnIndex();
+    }
+
+    public function configureActions(Actions $actions): Actions
+    {
+        $cancel = Action::new('cancelReservation', 'Annuler')
+            ->linkToRoute('admin_circulation_reservation_cancel', static fn (Reservation $reservation): array => ['id' => $reservation->getId()])
+            ->displayIf(static fn (Reservation $reservation): bool => in_array($reservation->getStatus(), [
+                ReservationStatus::WAITING,
+                ReservationStatus::IN_TRANSIT,
+                ReservationStatus::READY_FOR_PICKUP,
+            ], true));
+
+        return parent::configureActions($actions)
+            ->add(Crud::PAGE_INDEX, $cancel)
+            ->add(Crud::PAGE_DETAIL, $cancel);
     }
 
     public function configureFilters(\EasyCorp\Bundle\EasyAdminBundle\Config\Filters $filters): \EasyCorp\Bundle\EasyAdminBundle\Config\Filters

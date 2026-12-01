@@ -4,6 +4,8 @@ namespace App\Controller\Admin\Crud;
 
 use App\Entity\Transfer;
 use App\Enum\TransferStatus;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
@@ -40,6 +42,17 @@ final class TransferCrudController extends ReadOnlyCrudController
         ]);
         yield DateTimeField::new('startedAt', 'Démarré le');
         yield DateTimeField::new('receivedAt', 'Reçu le')->hideOnIndex();
+    }
+
+    public function configureActions(Actions $actions): Actions
+    {
+        $receive = Action::new('receiveTransfer', 'Réceptionner')
+            ->linkToRoute('admin_circulation_transfer_receive', static fn (Transfer $transfer): array => ['id' => $transfer->getId()])
+            ->displayIf(static fn (Transfer $transfer): bool => $transfer->getStatus() === TransferStatus::IN_TRANSIT);
+
+        return parent::configureActions($actions)
+            ->add(Crud::PAGE_INDEX, $receive)
+            ->add(Crud::PAGE_DETAIL, $receive);
     }
 
     public function configureFilters(\EasyCorp\Bundle\EasyAdminBundle\Config\Filters $filters): \EasyCorp\Bundle\EasyAdminBundle\Config\Filters
