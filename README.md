@@ -20,21 +20,22 @@ avec un volume persistant, un healthcheck et une publication locale sur le port
 3307, ainsi que Mailpit. La configuration Compose a été validée.
 
 Le niveau 1 dispose maintenant de 14 entités Doctrine, 6 enums, leurs
-repositories et une migration initiale exécutée. Cette migration crée les
-tables métier et la table d'infrastructure `messenger_messages`, avec clés
-étrangères, index, contraintes d'unicité et contraintes `CHECK`. La validation
-Doctrine confirme que les mappings et le schéma MySQL sont synchronisés.
+repositories, une migration initiale exécutée et un jeu de fixtures
+reproductibles. La migration crée les tables métier et la table
+d'infrastructure `messenger_messages`, avec clés étrangères, index, contraintes
+d'unicité et contraintes `CHECK`. La validation Doctrine confirme que les
+mappings et le schéma MySQL sont synchronisés.
 
 | Niveau | État réel |
 |---|---|
-| 1 — Modéliser | Modèle documenté et 14 entités Doctrine, 6 enums et repositories implémentés. Migration initiale exécutée; mappings et schéma validés. Données de démonstration et back-office à faire. |
+| 1 — Modéliser | Modèle documenté, 14 entités Doctrine, 6 enums, repositories, migration initiale exécutée et fixtures chargées. Le back-office reste à faire. |
 | 2 — Règles | Structures de cycle de vie, FIFO et points de verrouillage préparés dans le domaine et les repositories. Les services de circulation, scénarios complets et tests automatisés restent à réaliser. |
 | 3 — Produit | `Account` fournit les interfaces d'authentification Symfony; parcours de connexion, autorisations métier, interface, recherche et statistiques restent à réaliser. |
 | 4 — API externe | Non implémenté : aucun import Open Library n'est présent. |
 | 5 — Livrer | Partiel : Compose démarre MySQL et Mailpit, mais ne lance pas l'application PHP ni un serveur web. `INSTALL.md` et validation sur machine propre restent à réaliser. |
 
-Les entités et repositories ne constituent pas encore une application
-fonctionnelle : aucun contrôleur, service métier complet, fixture ou parcours
+Les entités, repositories et fixtures ne constituent pas encore une application
+fonctionnelle : aucun contrôleur, service métier complet ou parcours
 utilisateur n'est livré. `tests/` ne contient pas encore de tests du domaine.
 `docker compose up` démarre MySQL et Mailpit, pas une application accessible
 dans un navigateur.
@@ -46,6 +47,33 @@ dans un navigateur.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — réponses justifiées aux cinq
   questions du sujet et décisions de conception.
 
+## Données de démonstration
+
+Les fixtures utilisent Faker en français (`fr_FR`) avec la graine fixe
+`20261201`. Elles créent 320 œuvres, 360 éditions, 600 exemplaires, 1 500
+adhérents, des prêts actifs/en retard/retournés/perdus, des pénalités, des
+réservations FIFO et des transferts entre les deux sites. La date de référence
+des états de prêt est le 1 décembre 2026.
+
+`doctrine:fixtures:load` supprime d'abord les lignes des entités avant de les
+recréer. Utilisez cette commande uniquement sur une base de développement
+vide ou dont les données peuvent être remplacées; ne l'exécutez pas sur une
+base contenant des données à conserver.
+
+## Comptes de démonstration
+
+Ces comptes sont créés par les fixtures et leurs mots de passe sont hachés via
+le hasher Symfony. Ils sont réservés au développement :
+
+| Rôle | Identifiant | Mot de passe |
+|---|---|---|
+| Adhérent | `member@medialink.test` | `MediaLink-Membre-2026!` |
+| Bibliothécaire | `librarian@medialink.test` | `MediaLink-Biblio-2026!` |
+| Administrateur | `admin@medialink.test` | `MediaLink-Admin-2026!` |
+
+Les parcours d'authentification ne sont pas encore implémentés; ces comptes ne
+permettent pas encore de se connecter à une interface MediaLink.
+
 ## Démarrage
 
 Le Compose actuel démarre MySQL et Mailpit. Avec PHP et les dépendances
@@ -56,10 +84,17 @@ base de développement utilisée pour ce dépôt. Les variables d'environnement
 d'exemple sont dans [`.env.example`](.env.example); elles ne doivent pas être
 utilisées comme identifiants de production.
 
+Pour valider puis charger les fixtures dans une base de développement vide :
+
+```powershell
+php bin/console doctrine:fixtures:load --dry-run --no-interaction
+php bin/console doctrine:fixtures:load --no-interaction
+```
+
 ## Prochaines étapes
 
-1. Ajouter des fixtures et les services transactionnels du catalogue, des
-   membres, des prêts, réservations et transferts.
+1. Ajouter les services transactionnels du catalogue, des membres, des prêts,
+   réservations et transferts.
 2. Écrire des tests automatisés des règles métier et des opérations
    concurrentes.
 3. Ajouter les parcours d'authentification, les vues adhérent et

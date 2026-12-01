@@ -42,7 +42,7 @@ class Copy
     #[Assert\Length(max: 64)]
     private string $inventoryCode;
 
-    #[ORM\Column(enumType: CopyCondition::class, length: 10)]
+    #[ORM\Column(name: '`condition`', enumType: CopyCondition::class, length: 10)]
     private CopyCondition $condition = CopyCondition::GOOD;
 
     /** @var Collection<int, Loan> */
