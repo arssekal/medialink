@@ -71,6 +71,11 @@ class Copy
         return $this->id;
     }
 
+    public function __toString(): string
+    {
+        return $this->inventoryCode;
+    }
+
     public function getEdition(): Edition
     {
         return $this->edition;

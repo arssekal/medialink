@@ -48,6 +48,11 @@ class WorkAuthor
         return $this->id;
     }
 
+    public function __toString(): string
+    {
+        return sprintf('%s — %s', $this->work->getTitle(), $this->contributor->getDisplayName());
+    }
+
     public function getWork(): Work
     {
         return $this->work;

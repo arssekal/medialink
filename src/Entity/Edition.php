@@ -76,6 +76,17 @@ class Edition
         return $this->id;
     }
 
+    public function __toString(): string
+    {
+        $format = match ($this->format) {
+            EditionFormat::BOOK => 'Livre',
+            EditionFormat::COMIC => 'Bande dessinée',
+            EditionFormat::DVD => 'DVD',
+        };
+
+        return sprintf('%s — %s', $this->work->getTitle(), $format);
+    }
+
     public function getWork(): Work
     {
         return $this->work;

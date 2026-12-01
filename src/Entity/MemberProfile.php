@@ -60,6 +60,11 @@ class MemberProfile
         return $this->id;
     }
 
+    public function __toString(): string
+    {
+        return sprintf('%s — %s', $this->memberNumber, $this->account->getEmail());
+    }
+
     public function getAccount(): Account
     {
         return $this->account;

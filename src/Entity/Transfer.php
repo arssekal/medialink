@@ -73,6 +73,11 @@ class Transfer
         return $this->id;
     }
 
+    public function __toString(): string
+    {
+        return sprintf('Transfert #%s — %s', $this->id ?? 'nouveau', $this->copy->getInventoryCode());
+    }
+
     public function getCopy(): Copy
     {
         return $this->copy;

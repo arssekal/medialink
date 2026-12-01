@@ -47,6 +47,11 @@ class Penalty
         return $this->id;
     }
 
+    public function __toString(): string
+    {
+        return sprintf('Pénalité #%s', $this->id ?? 'nouvelle');
+    }
+
     public function getLoan(): Loan
     {
         return $this->loan;

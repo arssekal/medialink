@@ -57,6 +57,11 @@ class EditionCredit
         return $this->id;
     }
 
+    public function __toString(): string
+    {
+        return sprintf('%s — %s', $this->edition, $this->contributor->getDisplayName());
+    }
+
     public function getEdition(): Edition
     {
         return $this->edition;

@@ -9,8 +9,8 @@ pénalités, ainsi que les transferts entre sites.
 
 - Symfony 7.4 et PHP 8.4.
 - MySQL 8.4 avec Doctrine ORM et Doctrine Migrations.
-- Interface à définir dans les niveaux produit; le front est libre selon le
-  sujet.
+- Back-office EasyAdmin pour les opérations de niveau 1; le front adhérent
+  reste à développer et le sujet laisse son choix libre.
 - Open Library est l'API prévue pour l'import par ISBN au niveau 4.
 
 ## État actuel
@@ -21,22 +21,28 @@ avec un volume persistant, un healthcheck et une publication locale sur le port
 
 Le niveau 1 dispose maintenant de 14 entités Doctrine, 6 enums, leurs
 repositories, une migration initiale exécutée et un jeu de fixtures
-reproductibles. La migration crée les tables métier et la table
+reproductibles. Un back-office EasyAdmin est accessible à `/admin` aux
+bibliothécaires et administrateurs connectés. Les œuvres, éditions,
+exemplaires, contributeurs, crédits, médiathèques, formules et profils
+d'adhérents disposent de formulaires d'administration; prêts, réservations,
+transferts et pénalités sont consultables en lecture seule. La suppression des
+enregistrements est désactivée. La migration crée les tables métier et la table
 d'infrastructure `messenger_messages`, avec clés étrangères, index, contraintes
 d'unicité et contraintes `CHECK`. La validation Doctrine confirme que les
 mappings et le schéma MySQL sont synchronisés.
 
 | Niveau | État réel |
 |---|---|
-| 1 — Modéliser | Modèle documenté, 14 entités Doctrine, 6 enums, repositories, migration initiale exécutée et fixtures chargées. Le back-office reste à faire. |
+| 1 — Modéliser | Modèle documenté, 14 entités Doctrine, 6 enums, repositories, migration initiale exécutée, fixtures chargées et back-office EasyAdmin avec connexion du personnel. |
 | 2 — Règles | Structures de cycle de vie, FIFO et points de verrouillage préparés dans le domaine et les repositories. Les services de circulation, scénarios complets et tests automatisés restent à réaliser. |
-| 3 — Produit | `Account` fournit les interfaces d'authentification Symfony; parcours de connexion, autorisations métier, interface, recherche et statistiques restent à réaliser. |
+| 3 — Produit | Connexion et autorisation du personnel pour le back-office uniquement. Les parcours adhérent, autorisations métier détaillées, recherche publique et statistiques restent à réaliser. |
 | 4 — API externe | Non implémenté : aucun import Open Library n'est présent. |
 | 5 — Livrer | Partiel : Compose démarre MySQL et Mailpit, mais ne lance pas l'application PHP ni un serveur web. `INSTALL.md` et validation sur machine propre restent à réaliser. |
 
-Les entités, repositories et fixtures ne constituent pas encore une application
-fonctionnelle : aucun contrôleur, service métier complet ou parcours
-utilisateur n'est livré. `tests/` ne contient pas encore de tests du domaine.
+Le back-office couvre les opérations de catalogue et de gestion de base; les
+opérations de circulation restent en lecture seule jusqu'à l'ajout des services
+transactionnels. `tests/` ne contient pas encore de tests automatisés du
+domaine ou des parcours d'administration.
 `docker compose up` démarre MySQL et Mailpit, pas une application accessible
 dans un navigateur.
 
@@ -71,8 +77,17 @@ le hasher Symfony. Ils sont réservés au développement :
 | Bibliothécaire | `librarian@medialink.test` | `MediaLink-Biblio-2026!` |
 | Administrateur | `admin@medialink.test` | `MediaLink-Admin-2026!` |
 
-Les parcours d'authentification ne sont pas encore implémentés; ces comptes ne
-permettent pas encore de se connecter à une interface MediaLink.
+Les comptes bibliothécaire et administrateur permettent de se connecter au
+back-office à [`/admin`](http://localhost:8000/admin). Le compte adhérent ne
+dispose pas d'accès à cette interface. Ces identifiants sont réservés au
+développement et ne doivent pas être réutilisés en production.
+
+Pour démarrer l'interface en local après le démarrage de MySQL et l'installation
+des dépendances, lancez le serveur PHP intégré depuis la racine du projet :
+
+```powershell
+php -S 127.0.0.1:8000 -t public public/index.php
+```
 
 ## Démarrage
 
@@ -95,10 +110,10 @@ php bin/console doctrine:fixtures:load --no-interaction
 
 1. Ajouter les services transactionnels du catalogue, des membres, des prêts,
    réservations et transferts.
-2. Écrire des tests automatisés des règles métier et des opérations
+2. Écrire des tests automatisés des règles métier, de l'administration et des opérations
    concurrentes.
-3. Ajouter les parcours d'authentification, les vues adhérent et
-   bibliothécaire, la recherche et les statistiques.
+3. Ajouter les vues adhérent, les parcours de circulation du personnel, la
+   recherche et les statistiques.
 4. Intégrer Open Library par ISBN, en import unitaire et par lot.
 5. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider
    l'installation sur une machine propre.

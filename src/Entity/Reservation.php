@@ -74,6 +74,11 @@ class Reservation
         return $this->id;
     }
 
+    public function __toString(): string
+    {
+        return sprintf('Réservation #%s — %s', $this->id ?? 'nouvelle', $this->edition);
+    }
+
     public function getEdition(): Edition
     {
         return $this->edition;

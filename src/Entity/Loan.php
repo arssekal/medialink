@@ -74,6 +74,11 @@ class Loan
         return $this->id;
     }
 
+    public function __toString(): string
+    {
+        return sprintf('Prêt #%s — %s', $this->id ?? 'nouveau', $this->copy->getInventoryCode());
+    }
+
     public function getCopy(): Copy
     {
         return $this->copy;
