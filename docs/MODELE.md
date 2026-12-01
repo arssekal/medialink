@@ -417,14 +417,16 @@ empêche l'emprunt de l'exemplaire.
 
 ## Couverture des niveaux
 
-- **Niveau 1 :** les 14 entités couvrent le catalogue, les sites, les adhérents,
-  les plans, les prêts, les réservations et les transferts; migrations, données
-  de démonstration et back-office restent à réaliser.
-- **Niveau 2 :** plans, états, pénalités, réservations, transitions et
-  verrous fournissent les invariants à implémenter et tester.
+- **Niveau 1 :** le modèle est implémenté par 14 entités et 6 enums Doctrine,
+  une migration exécutée, des fixtures reproductibles et un back-office
+  EasyAdmin avec authentification du personnel.
+- **Niveau 2 :** `LoanService`, `ReservationService`, `TransferService` et
+  `PenaltyService` appliquent les règles transactionnelles et le verrouillage
+  pessimiste. Les règles sont couvertes par 27 tests PHPUnit (62 assertions)
+  exécutés sur une base MySQL de test isolée.
 - **Niveau 3 :** `Account`, `MemberProfile` et les rôles prévoient les comptes;
-  le modèle permet le catalogue, l'espace adhérent et les statistiques à
-  construire.
+  l'authentification du personnel existe, mais le catalogue public, l'espace
+  adhérent et les statistiques restent à construire.
 - **Niveau 4 :** ISBN, Work, Edition et Contributor permettent l'import Open
   Library à implémenter.
 - **Niveau 5 :** ce modèle ne remplace pas l'environnement Docker complet,

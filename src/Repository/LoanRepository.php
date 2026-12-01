@@ -25,6 +25,27 @@ class LoanRepository extends ServiceEntityRepository
         return $this->findOneBy(['copy' => $copy, 'status' => LoanStatus::ACTIVE]);
     }
 
+    public function findActiveForCopyForUpdate(Copy $copy): ?Loan
+    {
+        $this->assertActiveTransaction();
+
+        $loan = $this->createQueryBuilder('loan')
+            ->where('loan.copy = :copy')
+            ->andWhere('loan.status = :active')
+            ->setParameter('copy', $copy)
+            ->setParameter('active', LoanStatus::ACTIVE->value)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getOneOrNullResult();
+
+        if ($loan !== null) {
+            $this->getEntityManager()->refresh($loan, LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $loan;
+    }
+
     /** @return list<Loan> */
     public function findActiveForMember(MemberProfile $memberProfile): array
     {
@@ -37,7 +58,12 @@ class LoanRepository extends ServiceEntityRepository
     public function findForUpdate(int $id): ?Loan
     {
         $this->assertActiveTransaction();
+        $loan = $this->getEntityManager()->find(Loan::class, $id);
 
-        return $this->getEntityManager()->find(Loan::class, $id, LockMode::PESSIMISTIC_WRITE);
+        if ($loan !== null) {
+            $this->getEntityManager()->refresh($loan, LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $loan;
     }
 }

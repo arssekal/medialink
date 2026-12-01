@@ -1,0 +1,16 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\Service\LoanService:
+        public: true
+
+    App\Service\ReservationService:
+        public: true
+
+    App\Service\TransferService:
+        public: true
+
+    App\Service\PenaltyService:
+        public: true

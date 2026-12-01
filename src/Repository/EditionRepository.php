@@ -27,7 +27,12 @@ class EditionRepository extends ServiceEntityRepository
     public function findForUpdate(int $id): ?Edition
     {
         $this->assertActiveTransaction();
+        $edition = $this->getEntityManager()->find(Edition::class, $id);
 
-        return $this->getEntityManager()->find(Edition::class, $id, LockMode::PESSIMISTIC_WRITE);
+        if ($edition !== null) {
+            $this->getEntityManager()->refresh($edition, LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $edition;
     }
 }

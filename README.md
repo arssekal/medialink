@@ -34,17 +34,16 @@ mappings et le schéma MySQL sont synchronisés.
 | Niveau | État réel |
 |---|---|
 | 1 — Modéliser | Modèle documenté, 14 entités Doctrine, 6 enums, repositories, migration initiale exécutée, fixtures chargées et back-office EasyAdmin avec connexion du personnel. |
-| 2 — Règles | Structures de cycle de vie, FIFO et points de verrouillage préparés dans le domaine et les repositories. Les services de circulation, scénarios complets et tests automatisés restent à réaliser. |
+| 2 — Règles | Services transactionnels de prêts, réservations, transferts et pénalités implémentés; règles de disponibilité, limites, FIFO, prolongation, pertes, dommages et échéances vérifiées par 27 tests PHPUnit sur MySQL isolé. |
 | 3 — Produit | Connexion et autorisation du personnel pour le back-office uniquement. Les parcours adhérent, autorisations métier détaillées, recherche publique et statistiques restent à réaliser. |
 | 4 — API externe | Non implémenté : aucun import Open Library n'est présent. |
 | 5 — Livrer | Partiel : Compose démarre MySQL et Mailpit, mais ne lance pas l'application PHP ni un serveur web. `INSTALL.md` et validation sur machine propre restent à réaliser. |
 
 Le back-office couvre les opérations de catalogue et de gestion de base; les
-opérations de circulation restent en lecture seule jusqu'à l'ajout des services
-transactionnels. `tests/` ne contient pas encore de tests automatisés du
-domaine ou des parcours d'administration.
-`docker compose up` démarre MySQL et Mailpit, pas une application accessible
-dans un navigateur.
+prêts, réservations, transferts et pénalités y restent en lecture seule. Les
+services de niveau 2 sont appelables par le code, mais aucune nouvelle interface
+de circulation ou d'espace adhérent n'a été ajoutée. `docker compose up` démarre
+MySQL et Mailpit, pas une application accessible dans un navigateur.
 
 ## Documents du projet
 
@@ -106,16 +105,47 @@ php bin/console doctrine:fixtures:load --dry-run --no-interaction
 php bin/console doctrine:fixtures:load --no-interaction
 ```
 
+## Tests automatisés du niveau 2
+
+`phpunit.dist.xml` force `APP_ENV=test`; Doctrine ajoute le suffixe `_test` au
+nom de la base (soit `medialink_test` lorsque `TEST_TOKEN` n'est pas défini).
+La base de test est distincte de `medialink` et ne reçoit pas les fixtures de
+démonstration. Avec Compose, le compte applicatif doit avoir des droits sur
+cette seule base de test. Depuis un terminal, ouvrez le client MySQL en tant
+qu'administrateur :
+
+```powershell
+docker compose exec database mysql --protocol=socket -uroot -p
+```
+
+Puis créez la base et accordez les droits à l'utilisateur applicatif :
+
+```sql
+CREATE DATABASE IF NOT EXISTS medialink_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+GRANT ALL PRIVILEGES ON medialink_test.* TO 'medialink'@'%';
+```
+
+Appliquez-y la migration, vérifiez le schéma et lancez les tests :
+
+```powershell
+php bin/console doctrine:migrations:migrate --env=test --no-interaction
+php bin/console doctrine:schema:validate --env=test
+php vendor/bin/phpunit --configuration phpunit.dist.xml
+```
+
+Les tests vérifiés couvrent 27 scénarios (62 assertions). Ils ouvrent une
+transaction par test et l'annulent; ils ne chargent ni ne modifient la base de
+développement. Vérifiez la base affichée par
+`php bin/console doctrine:migrations:status --env=test` avant tout test si la
+configuration locale a été personnalisée.
+
 ## Prochaines étapes
 
-1. Ajouter les services transactionnels du catalogue, des membres, des prêts,
-   réservations et transferts.
-2. Écrire des tests automatisés des règles métier, de l'administration et des opérations
-   concurrentes.
-3. Ajouter les vues adhérent, les parcours de circulation du personnel, la
-   recherche et les statistiques.
-4. Intégrer Open Library par ISBN, en import unitaire et par lot.
-5. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider
+1. Construire les parcours adhérent et les écrans de circulation du personnel,
+   en s'appuyant sur les services de niveau 2.
+2. Ajouter la recherche publique et les statistiques.
+3. Intégrer Open Library par ISBN, en import unitaire et par lot.
+4. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider
    l'installation sur une machine propre.
 
 ## Livrables du challenge

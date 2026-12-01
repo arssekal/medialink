@@ -32,7 +32,12 @@ class MemberProfileRepository extends ServiceEntityRepository
     public function findForUpdate(int $id): ?MemberProfile
     {
         $this->assertActiveTransaction();
+        $member = $this->getEntityManager()->find(MemberProfile::class, $id);
 
-        return $this->getEntityManager()->find(MemberProfile::class, $id, LockMode::PESSIMISTIC_WRITE);
+        if ($member !== null) {
+            $this->getEntityManager()->refresh($member, LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $member;
     }
 }

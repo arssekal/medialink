@@ -59,11 +59,12 @@ class Reservation
         Edition $edition,
         MemberProfile $memberProfile,
         Branch $pickupBranch,
+        ?\DateTimeImmutable $createdAt = null,
     ) {
         $this->edition = $edition;
         $this->memberProfile = $memberProfile;
         $this->pickupBranch = $pickupBranch;
-        $this->createdAt = new \DateTimeImmutable();
+        $this->createdAt = $createdAt ?? new \DateTimeImmutable();
         $edition->addReservation($this);
         $memberProfile->addReservation($this);
         $pickupBranch->addPickupReservation($this);

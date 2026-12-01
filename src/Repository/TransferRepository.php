@@ -27,7 +27,32 @@ class TransferRepository extends ServiceEntityRepository
     public function findForUpdate(int $id): ?Transfer
     {
         $this->assertActiveTransaction();
+        $transfer = $this->getEntityManager()->find(Transfer::class, $id);
 
-        return $this->getEntityManager()->find(Transfer::class, $id, LockMode::PESSIMISTIC_WRITE);
+        if ($transfer !== null) {
+            $this->getEntityManager()->refresh($transfer, LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $transfer;
+    }
+
+    public function findActiveForCopyForUpdate(Copy $copy): ?Transfer
+    {
+        $this->assertActiveTransaction();
+        $transfer = $this->createQueryBuilder('transfer')
+            ->where('transfer.copy = :copy')
+            ->andWhere('transfer.status = :active')
+            ->setParameter('copy', $copy)
+            ->setParameter('active', TransferStatus::IN_TRANSIT->value)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getOneOrNullResult();
+
+        if ($transfer !== null) {
+            $this->getEntityManager()->refresh($transfer, LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $transfer;
     }
 }

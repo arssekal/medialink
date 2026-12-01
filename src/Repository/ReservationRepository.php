@@ -4,7 +4,6 @@ namespace App\Repository;
 
 use App\Entity\Edition;
 use App\Entity\Copy;
-use App\Entity\Branch;
 use App\Entity\MemberProfile;
 use App\Entity\Reservation;
 use App\Enum\ReservationStatus;
@@ -27,22 +26,80 @@ class ReservationRepository extends ServiceEntityRepository
         return $this->createQueueQuery($edition)->getQuery()->getOneOrNullResult();
     }
 
+    public function findActiveForMemberAndEdition(MemberProfile $memberProfile, Edition $edition): ?Reservation
+    {
+        return $this->createQueryBuilder('reservation')
+            ->where('reservation.memberProfile = :member')
+            ->andWhere('reservation.edition = :edition')
+            ->andWhere('reservation.status IN (:activeStatuses)')
+            ->setParameter('member', $memberProfile)
+            ->setParameter('edition', $edition)
+            ->setParameter('activeStatuses', [
+                ReservationStatus::WAITING->value,
+                ReservationStatus::IN_TRANSIT->value,
+                ReservationStatus::READY_FOR_PICKUP->value,
+            ])
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /** @return list<int> */
+    public function findExpiredReadyIds(\DateTimeImmutable $at): array
+    {
+        $rows = $this->createQueryBuilder('reservation')
+            ->select('reservation.id')
+            ->where('reservation.status = :ready')
+            ->andWhere('reservation.holdUntil <= :at')
+            ->setParameter('ready', ReservationStatus::READY_FOR_PICKUP->value)
+            ->setParameter('at', $at)
+            ->orderBy('reservation.holdUntil', 'ASC')
+            ->addOrderBy('reservation.id', 'ASC')
+            ->getQuery()
+            ->getScalarResult();
+
+        return array_map(static fn (array $row): int => (int) $row['id'], $rows);
+    }
+
+    public function findForUpdate(int $id): ?Reservation
+    {
+        $this->assertActiveTransaction();
+        $reservation = $this->getEntityManager()->find(Reservation::class, $id);
+
+        if ($reservation !== null) {
+            $this->getEntityManager()->refresh($reservation, LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $reservation;
+    }
+
+    public function findActiveAssignedToCopyForUpdate(Copy $copy): ?Reservation
+    {
+        $this->assertActiveTransaction();
+        $reservation = $this->createQueryBuilder('reservation')
+            ->where('reservation.assignedCopy = :copy')
+            ->andWhere('reservation.status IN (:activeStatuses)')
+            ->setParameter('copy', $copy)
+            ->setParameter('activeStatuses', [
+                ReservationStatus::IN_TRANSIT->value,
+                ReservationStatus::READY_FOR_PICKUP->value,
+            ])
+            ->setMaxResults(1)
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getOneOrNullResult();
+
+        if ($reservation !== null) {
+            $this->getEntityManager()->refresh($reservation, LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $reservation;
+    }
+
     public function lockEditionForQueueOperation(Edition $edition): void
     {
         $this->assertActiveTransaction();
         $this->getEntityManager()->lock($edition, LockMode::PESSIMISTIC_WRITE);
-    }
-
-    public function createWaitingReservation(
-        Edition $edition,
-        MemberProfile $memberProfile,
-        Branch $pickupBranch,
-    ): Reservation {
-        $this->lockEditionForQueueOperation($edition);
-        $reservation = new Reservation($edition, $memberProfile, $pickupBranch);
-        $this->getEntityManager()->persist($reservation);
-
-        return $reservation;
     }
 
     public function findNextWaitingForEditionForUpdate(Edition $edition, Copy $copy): ?Reservation
@@ -51,10 +108,16 @@ class ReservationRepository extends ServiceEntityRepository
         $this->getEntityManager()->lock($edition, LockMode::PESSIMISTIC_WRITE);
         $this->getEntityManager()->lock($copy, LockMode::PESSIMISTIC_WRITE);
 
-        return $this->createQueueQuery($edition)
+        $reservation = $this->createQueueQuery($edition)
             ->getQuery()
             ->setLockMode(LockMode::PESSIMISTIC_WRITE)
             ->getOneOrNullResult();
+
+        if ($reservation !== null) {
+            $this->getEntityManager()->refresh($reservation, LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $reservation;
     }
 
     public function hasWaitingForEdition(Edition $edition): bool

@@ -57,7 +57,12 @@ class CopyRepository extends ServiceEntityRepository
     public function findForUpdate(int $id): ?Copy
     {
         $this->assertActiveTransaction();
+        $copy = $this->getEntityManager()->find(Copy::class, $id);
 
-        return $this->getEntityManager()->find(Copy::class, $id, LockMode::PESSIMISTIC_WRITE);
+        if ($copy !== null) {
+            $this->getEntityManager()->refresh($copy, LockMode::PESSIMISTIC_WRITE);
+        }
+
+        return $copy;
     }
 }
