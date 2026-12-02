@@ -3,9 +3,11 @@ services:
 ###> doctrine/doctrine-bundle ###
   database:
     image: mysql:8.4
+    restart: unless-stopped
     environment:
       MYSQL_DATABASE: ${MYSQL_DATABASE:-medialink}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-medialink}
+      MYSQL_ROOT_HOST: "%"
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_USER: ${MYSQL_USER:-medialink}
     healthcheck:
@@ -15,11 +17,93 @@ services:
       start_period: 30s
     volumes:
       - database_data:/var/lib/mysql:rw
-      # You may use a bind-mounted host directory instead, so that it is harder to accidentally remove the volume and lose all your data!
-      # - ./docker/db/data:/var/lib/mysql:rw
 ###< doctrine/doctrine-bundle ###
+
+  app:
+    image: ${COMPOSE_PROJECT_NAME:-medialink}-app:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: app
+    restart: unless-stopped
+    environment:
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${APP_SECRET:-}
+      DATABASE_URL: "mysql://${MYSQL_USER:-medialink}:${MYSQL_PASSWORD:-medialink}@database:3306/${MYSQL_DATABASE:-medialink}?serverVersion=8.4.0&charset=utf8mb4"
+      DATABASE_HOST: database
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-medialink}
+      MYSQL_USER: ${MYSQL_USER:-medialink}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-medialink}
+      APP_SHARE_DIR: var/share
+      DEFAULT_URI: ${APP_DEFAULT_URI:-http://localhost:8080}
+      MAILER_DSN: smtp://mailer:1025
+      MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
+      OPEN_LIBRARY_CONTACT_EMAIL: ${OPEN_LIBRARY_CONTACT_EMAIL:-}
+    depends_on:
+      database:
+        condition: service_healthy
+      mailer:
+        condition: service_started
+    volumes:
+      - app_var:/var/www/html/var
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1/login >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+  scheduler:
+    image: ${COMPOSE_PROJECT_NAME:-medialink}-app:local
+    command:
+      - /bin/sh
+      - -c
+      - 'while true; do php bin/console app:reservations:expire --no-interaction --env=prod || echo "Reservation expiration failed; will retry in 15 minutes."; sleep 900; done'
+    restart: unless-stopped
+    environment:
+      SKIP_DATABASE_INITIALIZATION: "1"
+      APP_ENV: prod
+      APP_DEBUG: "0"
+      APP_SECRET: ${APP_SECRET:-}
+      DATABASE_URL: "mysql://${MYSQL_USER:-medialink}:${MYSQL_PASSWORD:-medialink}@database:3306/${MYSQL_DATABASE:-medialink}?serverVersion=8.4.0&charset=utf8mb4"
+      APP_SHARE_DIR: var/share
+      DEFAULT_URI: ${APP_DEFAULT_URI:-http://localhost:8080}
+      MAILER_DSN: smtp://mailer:1025
+      MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - app_var:/var/www/html/var
+
+  test-runner:
+    image: ${COMPOSE_PROJECT_NAME:-medialink}-test:local
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    profiles: ["test"]
+    environment:
+      APP_ENV: test
+      APP_DEBUG: "0"
+      APP_SECRET: test-only-container-secret
+      DATABASE_URL: "mysql://${MYSQL_USER:-medialink}:${MYSQL_PASSWORD:-medialink}@database:3306/${MYSQL_DATABASE:-medialink}?serverVersion=8.4.0&charset=utf8mb4"
+      DATABASE_HOST: database
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-medialink}
+      MYSQL_USER: ${MYSQL_USER:-medialink}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-medialink}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      APP_SHARE_DIR: var/share
+      DEFAULT_URI: http://localhost
+      MAILER_DSN: null://null
+      MESSENGER_TRANSPORT_DSN: "doctrine://default?auto_setup=0"
+    depends_on:
+      database:
+        condition: service_healthy
 
 volumes:
 ###> doctrine/doctrine-bundle ###
   database_data:
 ###< doctrine/doctrine-bundle ###
+  app_var:

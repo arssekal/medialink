@@ -40,7 +40,7 @@ confirme que les mappings et le schéma MySQL sont synchronisés.
 | 2 — Règles | Services transactionnels de prêts, réservations, transferts et pénalités implémentés; règles de disponibilité, limites, FIFO, prolongation, pertes, dommages et échéances vérifiées par les tests PHPUnit sur MySQL isolé. |
 | 3 — Produit | Catalogue public, espace adhérent et tableau de bord EasyAdmin avec indicateurs, rapports filtrables, tableaux et graphiques. |
 | 4 — API externe | Import unitaire et par lot Open Library, aperçu comparatif, confirmation sélective, contrôle des doublons et tests automatisés réussis. L’API réelle n’est pas sollicitée par les tests. |
-| 5 — Livrer | Partiel : Compose démarre MySQL et Mailpit, mais ne lance pas l'application PHP ni un serveur web. `INSTALL.md` et validation sur machine propre restent à réaliser. |
+| 5 — Livrer | Image PHP 8.4/Apache, Compose complet avec MySQL 8.4, Mailpit et expiration périodique des réservations. Migrations automatiques et fixtures au premier démarrage uniquement; guide `INSTALL.md` et validation isolée réalisés. |
 
 Le back-office couvre les opérations de catalogue et de gestion de base, ainsi
 que l'emprunt, le retour, le renouvellement, la déclaration de perte, la
@@ -66,11 +66,15 @@ plus empruntées, celles jamais empruntées, l'activité mensuelle et les prêts
 par format. Les filtres de dates et de médiathèque s'appliquent aux agrégats
 historiques; les formules et limites, notamment l'absence de site historique
 sur les prêts, sont précisées dans [`docs/DECISIONS.md`](docs/DECISIONS.md).
-`docker compose up` démarre MySQL et Mailpit, pas l'application PHP.
+Compose démarre l'application, MySQL et Mailpit; l'application et la base
+communiquent sur le réseau interne Compose. Les migrations sont appliquées au
+démarrage et les fixtures ne sont chargées qu'avant la première migration
+d'une base sans tables. Le service planificateur expire les réservations toutes
+les 15 minutes.
 
-Accès local après démarrage de l'application : page d'accueil à `/`, catalogue
-à `/catalogue`, connexion à `/login`, espace adhérent à `/mon-espace` et
-administration du personnel à `/admin`.
+Avec Docker, l'application est accessible sur <http://localhost:8080> :
+accueil `/`, catalogue `/catalogue`, connexion `/login`, espace adhérent
+`/mon-espace` et administration du personnel `/admin`.
 
 ## Documents du projet
 
@@ -123,9 +127,9 @@ le hasher Symfony. Ils sont réservés au développement :
 | Administrateur | `admin@medialink.test` | `MediaLink-Admin-2026!` |
 
 Les comptes bibliothécaire et administrateur permettent de se connecter au
-back-office à [`/admin`](http://localhost:8000/admin). Le compte adhérent ne
-dispose pas d'accès à cette interface. Ces identifiants sont réservés au
-développement et ne doivent pas être réutilisés en production.
+back-office à [`/admin`](http://localhost:8080/admin) avec Docker. Le compte
+adhérent ne dispose pas d'accès à cette interface. Ces identifiants sont
+réservés au développement et ne doivent pas être réutilisés en production.
 
 Pour démarrer l'interface en local après le démarrage de MySQL et l'installation
 des dépendances, lancez le serveur PHP intégré depuis la racine du projet :
@@ -134,15 +138,31 @@ des dépendances, lancez le serveur PHP intégré depuis la racine du projet :
 php -S 127.0.0.1:8000 -t public public/index.php
 ```
 
-## Démarrage
+## Démarrage Docker
 
-Le Compose actuel démarre MySQL et Mailpit. Avec PHP et les dépendances
-installées localement, la migration peut être vérifiée ou appliquée avec
-`php bin/console doctrine:migrations:status` et
-`php bin/console doctrine:migrations:migrate`. Elle est déjà appliquée dans la
-base de développement utilisée pour ce dépôt. Les variables d'environnement
-d'exemple sont dans [`.env.example`](.env.example); elles ne doivent pas être
-utilisées comme identifiants de production.
+Le niveau 5 fournit un démarrage complet sans PHP ni Composer sur l'hôte :
+
+```powershell
+docker compose up --build
+```
+
+Le guide [INSTALL.md](INSTALL.md) décrit les prérequis, la configuration
+locale, les comptes de démonstration, l'import Open Library, les tests et le
+dépannage. Les ports publiés sont limités à `127.0.0.1`; MySQL est joignable
+depuis l'hôte sur le port 3307 et Mailpit sur le port 8025. Les valeurs
+d'identifiants Compose par défaut sont réservées au développement et doivent
+être remplacées avant tout déploiement partagé.
+
+Les volumes nommés conservent les données entre les redémarrages. Au démarrage,
+les migrations sont exécutées; les fixtures `--append` ne sont lancées que si
+la base était vide avant migration. Les redémarrages avec une base existante
+n'effacent ni ne rechargent les données.
+
+Pour le Compose de développement, vérifiez l'état ou appliquez une migration
+avec `docker compose exec app php bin/console doctrine:migrations:status` et
+`docker compose exec app php bin/console doctrine:migrations:migrate`. La base
+de développement existante est distincte de la base utilisée pour la
+validation isolée du déploiement.
 
 Pour valider puis charger les fixtures dans une base de développement vide :
 
@@ -152,6 +172,14 @@ php bin/console doctrine:fixtures:load --no-interaction
 ```
 
 ## Tests automatisés
+
+Depuis Docker, le profil de test construit un conteneur avec les dépendances de
+développement, crée la base suffixée `_test`, applique les migrations et lance
+la suite complète :
+
+```powershell
+docker compose --profile test run --build --rm test-runner
+```
 
 `phpunit.dist.xml` force `APP_ENV=test`; Doctrine ajoute le suffixe `_test` au
 nom de la base (soit `medialink_test` lorsque `TEST_TOKEN` n'est pas défini).
@@ -179,6 +207,13 @@ php bin/console doctrine:schema:validate --env=test
 php vendor/bin/phpunit --configuration phpunit.dist.xml
 ```
 
+La validation Docker isolée a réussi : les routes d'accueil, catalogue et
+connexion ont répondu HTTP 200, `/admin` a redirigé vers la connexion (302) et
+Mailpit a répondu. Après redémarrage du conteneur applicatif, la base a conservé
+320 œuvres et le journal a confirmé la conservation des données, sans recharger
+les fixtures. La suite PHPUnit dans le conteneur de test a réussi avec 67 tests
+et 246 assertions.
+
 Les 67 tests vérifiés (246 assertions) couvrent les règles de circulation,
 les actions back-office, la recherche et les filtres du catalogue, les
 redirections de connexion par rôle, l'accès et la propriété des dossiers
@@ -202,10 +237,13 @@ depuis la racine du projet (par exemple avec une tâche planifiée) :
 php bin/console app:reservations:expire
 ```
 
-## Prochaines étapes
+## Limites et prochaines étapes
 
-1. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider
-   l'installation sur une machine propre.
+La configuration fournie vise le développement local : avant toute exposition
+publique, définir des secrets uniques via un gestionnaire adapté et mettre en
+place TLS, sauvegardes et configuration de proxy. Les tests de déploiement ont
+été réalisés dans un projet Compose et un volume dédiés; ils ne constituent pas
+un déploiement de production.
 
 ## Livrables du challenge
 

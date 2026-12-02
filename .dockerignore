@@ -1,0 +1,15 @@
+.git
+.github
+.idea
+.vscode
+.env
+.env.*
+!.env.example
+!.env.test
+.phpunit.cache
+phpunit.xml
+vendor
+var
+public/assets
+assets/vendor
+docker-compose.override.yml
