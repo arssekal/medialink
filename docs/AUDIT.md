@@ -37,17 +37,16 @@
 
 - Le dépôt GitHub est public. `.env.local` est ignoré; `.env.example` ne
   contient pas de secret de production.
-- L'historique de 42 révisions contient une ancienne valeur de développement
+- L'historique de 16 commits contient une ancienne valeur de développement
   `APP_SECRET` et une adresse d'auteur dans les métadonnées. Le secret courant
   a été remplacé par un texte factice. Aucune clé privée ni aucun jeton d'API
   n'a été détecté. L'historique n'a pas été réécrit.
-- Le PDF de note conceptuelle, obligatoire pour la remise, manque. L'archive
-  ZIP des traces IA est facultative et manque aussi.
+- La note conceptuelle obligatoire est disponible dans
+  [NOTE_CONCEPTUELLE.pdf](NOTE_CONCEPTUELLE.pdf). L'archive ZIP des traces IA
+  est facultative et reste à préparer.
 - La concurrence a été vérifiée par un verrou MySQL, pas par un test complet
   de plusieurs opérations simultanées. Le second verrou a attendu 18,7 s.
 - Les 8 000 documents du contexte n'ont pas fait l'objet d'un test de charge;
   les données de démonstration contiennent 600 exemplaires.
 - La disponibilité réelle d'Open Library sous forte charge n'a pas été testée.
   Des avertissements de dépréciation Doctrine restent à traiter.
-
-Les résultats et modifications d'audit n'ont pas été commités ni poussés.

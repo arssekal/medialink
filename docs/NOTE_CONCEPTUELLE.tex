@@ -1,0 +1,83 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=1.55cm]{geometry}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\definecolor{medialinkblue}{HTML}{145DA0}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.25em}
+\hypersetup{hidelinks,pdftitle={Note conceptuelle MediaLink},pdfauthor={Arssekal Lhoussaine}}
+
+\newcommand{\topic}[2]{%
+  \vspace{0.24em}%
+  \noindent\textcolor{medialinkblue}{\textbf{\sffamily #1}}\enspace #2\par
+}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries\color{medialinkblue} MediaLink}\\[0.2em]
+  {\normalsize Note conceptuelle — Sujet 4 : Gestion d'un réseau de médiathèques}\\[0.35em]
+  {\small Arssekal Lhoussaine}
+\end{center}
+\vspace{-0.2em}
+\hrule
+\vspace{0.25em}
+
+\topic{1. Pourquoi ce sujet ?}{%
+J'ai choisi la gestion d'un réseau de médiathèques parce que ce besoin est
+concret : il faut organiser un catalogue partagé, les adhésions et la
+circulation des documents entre deux sites. Le sujet relie des usages
+quotidiens à de vraies règles métier. Ce projet m'a aussi permis de découvrir
+PHP et Symfony en construisant une application complète.}
+
+\topic{2. Comprendre et découper le besoin}{%
+J'ai commencé par lire l'énoncé et distinguer ses exigences des décisions à
+prendre. J'ai séparé l'œuvre, ses éditions et les exemplaires physiques, puis
+identifié les rôles et les parcours principaux : catalogue, prêt, réservation,
+transfert, statistiques et import. J'ai traité les cinq niveaux comme des
+étapes cumulatives. J'ai documenté les choix ouverts, notamment la file FIFO,
+la réservation par édition, le retrait sous 48 heures et la pénalité de
+2 MAD par jour de retard.}
+
+\topic{3. Conception et architecture}{%
+J'ai retenu Symfony 7.4, Doctrine et MySQL 8.4, avec un modèle de 14 entités.
+J'ai isolé les opérations de circulation dans des services transactionnels
+afin que les contrôleurs ne contournent pas les règles. J'ai ajouté des rôles
+distincts, un catalogue public, un espace adhérent, un back-office et un
+import Open Library qui demande confirmation avant de modifier le catalogue.
+Docker fournit un démarrage reproductible.}
+
+\topic{4. Ordre de développement}{%
+J'ai avancé par dépendances : modèle et migrations, données de démonstration
+et administration, services métier et tests, puis catalogue, espace membre
+et statistiques. J'ai terminé par l'import externe et le déploiement Docker.
+Cet ordre m'a permis de stabiliser les données et les règles avant de bâtir
+les écrans qui les utilisent. J'ai conservé un historique Git progressif,
+avec des commits réguliers et ciblés.}
+
+\topic{5. IA, vérification et corrections}{%
+J'ai utilisé ChatGPT et GitHub Copilot pour explorer des solutions, accélérer
+les tâches répétitives et relire certains changements. Je n'ai pas considéré
+leurs propositions comme des preuves : je les ai confrontées aux exigences,
+aux migrations et au comportement attendu, puis j'ai corrigé les incohérences
+repérées. La suite actuelle compte 71 tests et 255 assertions. J'ai également
+vérifié les mappings et le schéma sur une base de test isolée.}
+
+\topic{6. Avec une semaine de plus}{%
+Je renforcerais d'abord les tests de concurrence sur plusieurs transactions
+simultanées, puis mesurerais les performances avec les 8\,000 documents du
+contexte. Je compléterais aussi les essais de déploiement sur une machine
+propre et les vérifications des erreurs de l'API. Ces limites restent
+réelles : la démonstration contient 600 exemplaires, la concurrence n'a pas
+été éprouvée par un test complet multi-opérations et des avertissements de
+dépendances restent à traiter.}
+
+\end{document}

@@ -66,8 +66,9 @@ Le dépôt doit être public et son historique Git doit rester intact. Le dépô
 contient le code, les tests, `.env.example` sans secret, le modèle, les
 décisions et ce guide.
 
-La note conceptuelle PDF d'une page, obligatoire, manque encore. L'archive ZIP
-des traces IA est facultative et rapporte des points bonus.
+La note conceptuelle obligatoire d'une page est disponible dans
+[docs/NOTE_CONCEPTUELLE.pdf](docs/NOTE_CONCEPTUELLE.pdf). L'archive ZIP des traces
+IA est facultative et rapporte des points bonus.
 
 Date limite : **2 décembre 2026 à 22 h, heure du Maroc**. Envoyez le lien du
 dépôt, le sujet et le PDF à `pfe@educationmedia.ma`. Le barème réserve

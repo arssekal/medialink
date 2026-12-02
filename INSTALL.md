@@ -3,11 +3,15 @@
 Ce guide Windows installe MediaLink et MySQL avec Docker. PHP et Composer ne
 sont pas nécessaires sur votre ordinateur.
 
-## 1. Préparer Docker
+## 1. Cloner le projet et préparer Docker
 
-1. Installez et démarrez Docker Desktop.
-2. Dans l'Explorateur, ouvrez le dossier du projet, tapez `cmd` dans la barre
-   d'adresse et appuyez sur Entrée.
+Installez et démarrez Docker Desktop. Ouvrez l'invite de commandes dans le
+dossier où vous voulez installer le projet, puis lancez :
+
+```cmd
+git clone https://github.com/arssekal/medialink.git
+cd medialink
+```
 
 ## 2. Démarrer l'application
 
