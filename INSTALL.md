@@ -72,6 +72,10 @@ vous modifiez ces variables après son initialisation. `APP_SECRET` peut rester
 vide : le conteneur génère une clé aléatoire et la conserve dans le volume
 applicatif. Ne commitez aucun fichier d’environnement local ni secret.
 
+Si vous démarrez avec `--env-file .env.local`, ajoutez aussi cette option à
+toutes les commandes Compose suivantes, notamment celles des tests, afin de
+conserver le même nom de projet, les mêmes ports et les mêmes identifiants.
+
 Les valeurs de démonstration des variables ne sont pas des secrets de
 production. Pour un déploiement public, utilisez un gestionnaire de secrets,
 des mots de passe forts, TLS, une politique de sauvegarde et une configuration
@@ -109,6 +113,9 @@ développement. Elle utilise une base MySQL séparée nommée `medialink_test` :
 ```powershell
 docker compose --profile test run --build --rm test-runner
 ```
+
+Si vous utilisez `.env.local`, lancez plutôt
+`docker compose --env-file .env.local --profile test run --build --rm test-runner`.
 
 Le conteneur de test crée cette base, lui applique les migrations, puis lance
 la suite complète. Il ne charge pas les fixtures de démonstration dans la base

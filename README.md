@@ -82,6 +82,8 @@ accueil `/`, catalogue `/catalogue`, connexion `/login`, espace adhérent
   diagramme ER.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — réponses justifiées aux cinq
   questions du sujet et décisions de conception.
+- [`docs/AUDIT.md`](docs/AUDIT.md) — preuves de vérification finale et limites
+  connues.
 
 ## Import Open Library (niveau 4)
 
@@ -211,10 +213,10 @@ La validation Docker isolée a réussi : les routes d'accueil, catalogue et
 connexion ont répondu HTTP 200, `/admin` a redirigé vers la connexion (302) et
 Mailpit a répondu. Après redémarrage du conteneur applicatif, la base a conservé
 320 œuvres et le journal a confirmé la conservation des données, sans recharger
-les fixtures. La suite PHPUnit dans le conteneur de test a réussi avec 67 tests
-et 246 assertions.
+les fixtures. La suite PHPUnit dans le conteneur de test a réussi avec 68 tests
+et 248 assertions.
 
-Les 67 tests vérifiés (246 assertions) couvrent les règles de circulation,
+Les 68 tests vérifiés (248 assertions) couvrent les règles de circulation,
 les actions back-office, la recherche et les filtres du catalogue, les
 redirections de connexion par rôle, l'accès et la propriété des dossiers
 adhérents, le retrait d'une réservation attribuée, les calculs statistiques,

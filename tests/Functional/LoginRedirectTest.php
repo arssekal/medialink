@@ -65,6 +65,20 @@ final class LoginRedirectTest extends WebTestCase
         self::assertResponseRedirects('/admin');
     }
 
+    public function testAdminLoginRedirectsToAdmin(): void
+    {
+        $token = bin2hex(random_bytes(6));
+        $account = new Account('login-admin-'.$token.'@example.test');
+        $account->setPasswordHash(static::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($account, $this->plainPassword));
+        $account->setRoles(['ROLE_ADMIN']);
+        $this->entityManager->persist($account);
+        $this->entityManager->flush();
+
+        $this->login($account->getEmail());
+
+        self::assertResponseRedirects('/admin');
+    }
+
     private function login(string $email): void
     {
         $crawler = $this->client->request('GET', '/login');

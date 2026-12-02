@@ -6,6 +6,12 @@
 .env.*
 !.env.example
 !.env.test
+requirements/
+config/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
 .phpunit.cache
 phpunit.xml
 vendor

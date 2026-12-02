@@ -17,7 +17,8 @@ final class LoginSuccessHandler implements AuthenticationSuccessHandlerInterface
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token): Response
     {
-        $targetRoute = in_array('ROLE_LIBRARIAN', $token->getRoleNames(), true)
+        $roles = $token->getRoleNames();
+        $targetRoute = in_array('ROLE_LIBRARIAN', $roles, true) || in_array('ROLE_ADMIN', $roles, true)
             ? 'admin'
             : 'member_dashboard';
 

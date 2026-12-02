@@ -10,9 +10,10 @@ catalogue :
   par son ISBN et son format.
 - **Copy** : un exemplaire physique d'une édition, détenu par un site.
 
-Les noms d'entités et d'attributs ci-dessous sont ceux prévus pour le code
-Symfony/Doctrine. Ce document décrit le modèle cible; il ne signifie pas que les
-entités, migrations, contrôleurs ou tests sont déjà implémentés.
+Les noms d'entités et d'attributs ci-dessous correspondent au code
+Symfony/Doctrine livré. Les 14 entités, leurs migrations et les flux de domaine
+sont implémentés; les niveaux et leurs limites réelles sont récapitulés à la
+fin du document.
 
 ### Exigences originales
 
@@ -417,19 +418,24 @@ empêche l'emprunt de l'exemplaire.
 
 ## Couverture des niveaux
 
-- **Niveau 1 :** le modèle est implémenté par 14 entités et 6 enums Doctrine,
-  une migration exécutée, des fixtures reproductibles et un back-office
-  EasyAdmin avec authentification du personnel.
+- **Niveau 1 :** 14 entités et 6 enums Doctrine, migration initiale exécutée,
+  contraintes relationnelles, fixtures reproductibles (320 œuvres, 360
+  éditions, 600 exemplaires et 1 500 adhérents), et back-office EasyAdmin.
 - **Niveau 2 :** `LoanService`, `ReservationService`, `TransferService` et
-  `PenaltyService` appliquent les règles transactionnelles et le verrouillage
-  pessimiste. Les règles sont couvertes par 27 tests PHPUnit (62 assertions)
-  exécutés sur une base MySQL de test isolée.
-- **Niveau 3 :** catalogue public avec recherche et espace adhérent connectés
-  aux services de circulation; EasyAdmin présente un tableau de bord
-  statistique avec indicateurs, filtres, tableaux et graphiques. Les statistiques
-  sont des agrégats sur prêts, exemplaires et éditions; les limites du filtre
-  de médiathèque dans l'historique sont documentées dans [`DECISIONS.md`](./DECISIONS.md).
-- **Niveau 4 :** ISBN, Work, Edition et Contributor permettent l'import Open
-  Library à implémenter.
-- **Niveau 5 :** ce modèle ne remplace pas l'environnement Docker complet,
-  l'installation ou `INSTALL.md`; ces livrables restent à réaliser.
+  `PenaltyService` appliquent les règles transactionnelles documentées,
+  notamment les verrouillages pessimistes. Les tests d'intégration ciblés
+  couvrent les règles métier; ils ne constituent pas un test de charge ou une
+  simulation de courses multi-processus.
+- **Niveau 3 :** catalogue public, espace adhérent et tableau de bord
+  statistique EasyAdmin avec filtres, agrégats et graphiques. Les contrôles
+  d'accès et de propriété sont testés; les limites historiques des filtres de
+  site sont décrites dans [`DECISIONS.md`](./DECISIONS.md).
+- **Niveau 4 :** l'import Open Library unitaire et par lot, avec aperçu,
+  comparaison, confirmation sélective, cache et limitation des requêtes, est
+  implémenté. Les tests automatisés utilisent `MockHttpClient`; un appel réel
+  dépend d'une adresse de contact valide et de la disponibilité du service.
+- **Niveau 5 :** Docker fournit PHP 8.4/Apache, MySQL 8.4, Mailpit,
+  migrations automatiques, fixtures initiales sans purge ultérieure et
+  expiration périodique des réservations. Le guide est [`INSTALL.md`](../INSTALL.md);
+  les vérifications et limites du déploiement sont consignées dans
+  [`AUDIT.md`](./AUDIT.md).
