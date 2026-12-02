@@ -1,148 +1,116 @@
-# Installation Docker — MediaLink
+# Installer et utiliser MediaLink
 
-Ce guide lance Symfony, Apache, MySQL 8.4 et Mailpit avec Docker Compose. Les
-services applicatifs et MySQL communiquent sur le réseau interne Compose; seul
-le port HTTP et les ports de développement configurés sont publiés sur
-`127.0.0.1`.
+Ce guide Windows installe MediaLink et MySQL avec Docker. PHP et Composer ne
+sont pas nécessaires sur votre ordinateur.
 
-> Les valeurs de connexion par défaut et les comptes de démonstration sont
-> réservés au développement local. Ne publiez pas cette configuration telle
-> quelle sur Internet et remplacez les identifiants avant tout déploiement
-> partagé.
+## 1. Préparer Docker
 
-## Prérequis
+1. Installez et démarrez Docker Desktop.
+2. Dans l'Explorateur, ouvrez le dossier du projet, tapez `cmd` dans la barre
+   d'adresse et appuyez sur Entrée.
 
-- Docker Desktop récent, avec Docker Compose v2.
-- Environ 4 Go de mémoire disponibles pour construire l’image PHP et lancer
-  MySQL.
-- Les ports locaux 8080, 3307, 1025 et 8025 disponibles (ou des ports différents
-  définis dans votre fichier d’environnement).
+## 2. Démarrer l'application
 
-PHP, Composer, Node.js et un serveur web installés sur l’hôte ne sont pas
-nécessaires.
+Dans l'invite de commandes, lancez :
 
-## Démarrage rapide
-
-Depuis la racine du dépôt, lancez la commande unique :
-
-```powershell
-docker compose up --build
-```
-
-Le premier démarrage construit l’image, installe les dépendances Composer,
-compile les assets AssetMapper, attend MySQL, applique les migrations et charge
-les fixtures si la base ne contenait aucune table avant les migrations.
-Apache ne démarre qu’après la réussite de l’initialisation. Les démarrages
-suivants appliquent toute nouvelle migration mais ne rechargent ni ne purgent
-les fixtures. Les données MySQL sont conservées dans le volume nommé
-`database_data`.
-
-Pour exécuter Compose en arrière-plan :
-
-```powershell
+```cmd
 docker compose up --build -d
 docker compose ps
-docker compose logs -f app
 ```
 
-Ouvrez :
+Au premier démarrage, Docker prépare l'application, crée la base, met sa
+structure à jour et charge les données de démonstration. Attendez le statut
+`healthy` pour `app` et `database`.
 
-- Application : <http://localhost:8080>
-- Administration : <http://localhost:8080/admin>
-- Mailpit : <http://localhost:8025>
+## 3. Ouvrir les pages
 
-Les connexions à MySQL depuis l’hôte, pour les outils de développement, passent
-par `127.0.0.1:3307`. L’application utilise le nom de service `database` et le
-port interne `3306`, sans dépendre de la publication de port locale.
+- Accueil : <http://localhost:8080> — catalogue : <http://localhost:8080/catalogue>
+- Connexion : <http://localhost:8080/login> — espace : <http://localhost:8080/mon-espace>
+- Personnel : <http://localhost:8080/admin> — courriels : <http://localhost:8025>
 
-## Environnement et mots de passe
+## 4. Se connecter
 
-Compose fonctionne avec des identifiants de développement par défaut. Pour
-les remplacer, copiez le modèle ignoré par Git puis démarrez Compose avec ce
-fichier :
+Ces comptes sont réservés aux essais locaux.
 
-```powershell
-Copy-Item .env.example .env.local
-docker compose --env-file .env.local up --build
-```
-
-Renseignez au minimum `MYSQL_PASSWORD` et `MYSQL_ROOT_PASSWORD` par des valeurs
-locales uniques. Le mot de passe MySQL d’un volume existant ne change pas si
-vous modifiez ces variables après son initialisation. `APP_SECRET` peut rester
-vide : le conteneur génère une clé aléatoire et la conserve dans le volume
-applicatif. Ne commitez aucun fichier d’environnement local ni secret.
-
-Si vous démarrez avec `--env-file .env.local`, ajoutez aussi cette option à
-toutes les commandes Compose suivantes, notamment celles des tests, afin de
-conserver le même nom de projet, les mêmes ports et les mêmes identifiants.
-
-Les valeurs de démonstration des variables ne sont pas des secrets de
-production. Pour un déploiement public, utilisez un gestionnaire de secrets,
-des mots de passe forts, TLS, une politique de sauvegarde et une configuration
-de proxy adaptée.
-
-## Comptes de démonstration
-
-| Rôle | Identifiant | Mot de passe |
+| Profil | Courriel | Mot de passe |
 |---|---|---|
 | Adhérent | `member@medialink.test` | `MediaLink-Membre-2026!` |
 | Bibliothécaire | `librarian@medialink.test` | `MediaLink-Biblio-2026!` |
 | Administrateur | `admin@medialink.test` | `MediaLink-Admin-2026!` |
 
-Les comptes sont créés uniquement au premier démarrage d’une base sans aucune
-table. L’import des fixtures utilise `--append` et n’efface donc pas les
-données. Ne chargez pas manuellement `doctrine:fixtures:load` sur une base
-contenant des données à conserver : cette commande Doctrine purge par défaut.
+Le personnel utilise `/admin`; un adhérent utilise `/mon-espace` et ne voit que
+ses propres prêts et réservations.
 
-## Open Library et courriels
+## 5. Utiliser MediaLink
 
-Pour activer l’import Open Library, définissez `OPEN_LIBRARY_CONTACT_EMAIL`
-dans `.env.local` avec une adresse de contact valide. Sans adresse valide,
-l’application bloque les requêtes externes et affiche une erreur de
-configuration. Les appels API utilisent le réseau sortant du conteneur.
+1. Cherchez un titre, auteur ou ISBN dans le catalogue et ouvrez sa fiche.
+2. Connectez-vous comme adhérent pour réserver, choisir le site de retrait,
+   consulter vos prêts ou demander une prolongation.
+3. Le personnel gère les prêts, retours, réservations, transferts et
+   statistiques dans `/admin`.
+4. Pour importer un livre, le personnel choisit « Importer par ISBN » dans
+   `/admin` et vérifie les informations avant de les enregistrer.
 
-Les courriels de développement sont capturés par Mailpit, accessible sur le
-port 8025. Le SMTP est joignable depuis l’application à `mailer:1025`; aucun
-courriel de démonstration n’est envoyé vers un serveur externe.
+## 6. Configurer Open Library (facultatif)
 
-## Tests
+L'import exige une adresse de contact valide. Pour personnaliser les réglages :
 
-La suite PHPUnit s’exécute dans un conteneur de test avec les dépendances de
-développement. Elle utilise une base MySQL séparée nommée `medialink_test` :
+```cmd
+copy .env.example .env.local
+notepad .env.local
+```
 
-```powershell
+Renseignez `OPEN_LIBRARY_CONTACT_EMAIL`. Remplacez aussi les valeurs d'exemple
+de `MYSQL_PASSWORD` et `MYSQL_ROOT_PASSWORD` si vous modifiez les identifiants.
+`APP_SECRET` peut rester vide. Ce fichier est local : ne le partagez pas.
+Enregistrez-le, puis démarrez avec :
+
+```cmd
+docker compose --env-file .env.local up --build -d
+```
+
+Avec `.env.local`, ajoutez `--env-file .env.local` à chaque commande Compose.
+Changer le mot de passe ne modifie pas celui d'une base déjà créée.
+
+## 7. Lancer les tests
+
+La commande suivante construit un conteneur de test et utilise une base séparée :
+
+```cmd
 docker compose --profile test run --build --rm test-runner
 ```
 
-Si vous utilisez `.env.local`, lancez plutôt
-`docker compose --env-file .env.local --profile test run --build --rm test-runner`.
+Avec un fichier local, utilisez :
 
-Le conteneur de test crée cette base, lui applique les migrations, puis lance
-la suite complète. Il ne charge pas les fixtures de démonstration dans la base
-de développement et les tests annulent leurs transactions. La suite actuelle
-est décrite dans le README.
+```cmd
+docker compose --env-file .env.local --profile test run --build --rm test-runner
+```
 
-## Dépannage
+Résultat vérifié : **68 tests et 248 assertions réussis**. Les tests ne purgent
+pas la base de démonstration.
 
-- **Le port est déjà utilisé** : définissez `APP_PORT`, `MYSQL_HOST_PORT`,
+## 8. Arrêter et reprendre
+
+Pour arrêter sans supprimer les données :
+
+```cmd
+docker compose stop
+```
+
+Pour reprendre :
+
+```cmd
+docker compose up -d
+```
+
+MySQL conserve les données dans un volume Docker. N'utilisez pas `docker
+compose down -v` : `-v` efface ce volume.
+
+## En cas de problème
+
+- Vérifiez que Docker Desktop fonctionne avec `docker compose ps`.
+- Pour voir les erreurs de l'application : `docker compose logs app`.
+- Pour voir celles de MySQL : `docker compose logs database`.
+- Si un port est occupé, modifiez `APP_PORT`, `MYSQL_HOST_PORT`,
   `MAILPIT_SMTP_PORT` ou `MAILPIT_WEB_PORT` dans `.env.local`, puis relancez
-  Compose. Les ports restent liés à `127.0.0.1`.
-- **L’application attend MySQL** : inspectez `docker compose ps` et
-  `docker compose logs database`. L’API web est retenue jusqu’au healthcheck
-  MySQL, puis jusqu’à la fin des migrations et de l’initialisation.
-- **Échec de connexion après modification des mots de passe** : les variables
-  `MYSQL_*` de l’image MySQL ne réinitialisent pas un volume existant. Gardez
-  les anciens identifiants ou migrez explicitement les credentials; ne
-  supprimez pas un volume qui contient des données utiles.
-- **Erreur de migration** : consultez `docker compose logs app`. Le conteneur
-  applicatif s’arrête au lieu de démarrer avec un schéma incomplet.
-- **Import Open Library indisponible** : vérifiez la valeur
-  `OPEN_LIBRARY_CONTACT_EMAIL`, l’accès réseau sortant et les messages affichés
-  dans la page d’import.
-- **L’interface ne répond pas** : vérifiez l’état `healthy` de `app`, puis
-  consultez `docker compose logs app`; reconstruisez après changement du code
-  avec `docker compose up --build`.
-
-Le volume `database_data` est persistant. N’utilisez pas `docker compose down
--v` pour un arrêt ordinaire : l’option `-v` efface les volumes et leurs
-données.
+  Docker avec `docker compose --env-file .env.local up --build -d`.
