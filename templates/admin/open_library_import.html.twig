@@ -1,0 +1,104 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Import Open Library{% endblock %}
+
+{% block main %}
+    <div class="content-panel">
+        <p class="text-secondary">
+            Recherchez un ISBN-10 ou ISBN-13 pour préparer l’import. Les métadonnées externes sont affichées avant toute écriture.
+            Les éditions existantes ne sont jamais modifiées sans sélection explicite.
+        </p>
+
+        <form class="card card-body mb-4" method="post" action="{{ path('admin_open_library_import') }}">
+            <input type="hidden" name="mode" value="preview">
+            <input type="hidden" name="_token" value="{{ csrf_token('open_library_preview') }}">
+            <label class="form-label fw-semibold" for="open-library-isbns">ISBN à rechercher</label>
+            <textarea class="form-control mb-2" id="open-library-isbns" name="isbns" rows="4" maxlength="4000" required placeholder="9780306406157&#10;0-306-40615-2">{{ batch_input }}</textarea>
+            <div class="form-text mb-3">Un ISBN par ligne. Virgule et point-virgule sont également acceptés; maximum 50 entrées par lot.</div>
+            <div><button class="btn btn-primary" type="submit">Rechercher et comparer</button></div>
+        </form>
+
+        {% if results is not empty %}
+            <h2 class="h4 mb-3">Résultats · {{ results|length }}</h2>
+        {% endif %}
+
+        {% for result in results %}
+            <section class="card mb-4">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <strong>ISBN {{ result.isbn ?? result.input }}</strong>
+                    {% if result.status == 'found' %}
+                        <span class="badge text-bg-success">{{ result.existing_edition ? 'Édition existante' : 'Aucune édition avec cet ISBN' }}</span>
+                    {% elseif result.status == 'not_found' %}
+                        <span class="badge text-bg-secondary">Non trouvé</span>
+                    {% elseif result.status == 'invalid_isbn' %}
+                        <span class="badge text-bg-danger">ISBN invalide</span>
+                    {% elseif result.status == 'duplicate_in_batch' %}
+                        <span class="badge text-bg-warning">Doublon dans le lot</span>
+                    {% elseif result.status == 'rate_limited' %}
+                        <span class="badge text-bg-warning">Limite de requêtes</span>
+                    {% elseif result.status == 'configuration_error' %}
+                        <span class="badge text-bg-warning">Configuration requise</span>
+                    {% else %}
+                        <span class="badge text-bg-warning">Import impossible</span>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if result.status != 'found' %}
+                        <p class="mb-0" role="status">{{ result.message }}</p>
+                    {% else %}
+                        <form method="post" action="{{ path('admin_open_library_import') }}">
+                            <input type="hidden" name="mode" value="apply">
+                            <input type="hidden" name="isbn" value="{{ result.isbn }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('open_library_apply') }}">
+                            <p class="text-secondary">Données reçues de Open Library; les champs absents sont exclus de l’import.</p>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle">
+                                    <thead><tr><th>Champ</th><th>Catalogue actuel</th><th>Open Library</th><th>Importer</th></tr></thead>
+                                    <tbody>
+                                        {% for field in result.comparison %}
+                                            <tr>
+                                                <th scope="row">{{ field.label }}</th>
+                                                <td>{{ field.local is not empty ? field.local : '—' }}</td>
+                                                <td>{{ field.external is not empty ? field.external : 'Non fourni' }}</td>
+                                                <td>
+                                                    {% if field.updatable %}
+                                                        <label class="form-check-label">
+                                                            <input class="form-check-input" type="checkbox" name="fields[]" value="{{ field.key }}"{{ field.default_selected ? ' checked' : '' }}>
+                                                            {% if field.add_only|default(false) %}<span class="small text-secondary">Ajouter seulement</span>{% else %}<span class="visually-hidden">Sélectionner {{ field.label }}</span>{% endif %}
+                                                        </label>
+                                                    {% else %}
+                                                        <span class="text-secondary">—</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            {% if not result.existing_edition %}
+                                <p class="small text-secondary">Le format de l’API Books est traité comme un livre (BOOK); aucun exemplaire n’est créé.</p>
+                                {% if result.candidate_works is not empty %}
+                                    <label class="form-label" for="existing-work-{{ result.isbn|escape('html_attr') }}">Associer à une œuvre existante</label>
+                                    <select class="form-select mb-2" id="existing-work-{{ result.isbn|escape('html_attr') }}" name="existing_work_id">
+                                        <option value="">Choisir explicitement une œuvre</option>
+                                        {% for work in result.candidate_works %}
+                                            <option value="{{ work.id }}">{{ work.title }} · #{{ work.id }}</option>
+                                        {% endfor %}
+                                    </select>
+                                {% endif %}
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="create-work-{{ result.isbn|escape('html_attr') }}" name="create_new_work" value="1">
+                                    <label class="form-check-label" for="create-work-{{ result.isbn|escape('html_attr') }}">Créer une nouvelle œuvre intitulée « {{ result.metadata.title }} »</label>
+                                </div>
+                            {% endif %}
+                            <button class="btn btn-success" type="submit">
+                                {% if result.existing_edition %}Appliquer les champs sélectionnés{% else %}Confirmer la création de l’édition{% endif %}
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </section>
+        {% endfor %}
+    </div>
+{% endblock %}

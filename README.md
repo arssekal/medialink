@@ -11,7 +11,7 @@ pénalités, ainsi que les transferts entre sites.
 - MySQL 8.4 avec Doctrine ORM et Doctrine Migrations.
 - Back-office EasyAdmin pour le personnel et catalogue public/espace adhérent
   réalisés avec Twig, Bootstrap 5 et AssetMapper.
-- Open Library est l'API prévue pour l'import par ISBN au niveau 4.
+- Open Library Books API pour l'import par ISBN au niveau 4.
 
 ## État actuel
 
@@ -39,7 +39,7 @@ confirme que les mappings et le schéma MySQL sont synchronisés.
 | 1 — Modéliser | Modèle documenté, 14 entités Doctrine, 6 enums, repositories, migration initiale exécutée, fixtures chargées et back-office EasyAdmin avec connexion du personnel. |
 | 2 — Règles | Services transactionnels de prêts, réservations, transferts et pénalités implémentés; règles de disponibilité, limites, FIFO, prolongation, pertes, dommages et échéances vérifiées par les tests PHPUnit sur MySQL isolé. |
 | 3 — Produit | Catalogue public, espace adhérent et tableau de bord EasyAdmin avec indicateurs, rapports filtrables, tableaux et graphiques. |
-| 4 — API externe | Non implémenté : aucun import Open Library n'est présent. |
+| 4 — API externe | Import unitaire et par lot Open Library, aperçu comparatif, confirmation sélective, contrôle des doublons et tests automatisés réussis. L’API réelle n’est pas sollicitée par les tests. |
 | 5 — Livrer | Partiel : Compose démarre MySQL et Mailpit, mais ne lance pas l'application PHP ni un serveur web. `INSTALL.md` et validation sur machine propre restent à réaliser. |
 
 Le back-office couvre les opérations de catalogue et de gestion de base, ainsi
@@ -78,6 +78,25 @@ administration du personnel à `/admin`.
   diagramme ER.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — réponses justifiées aux cinq
   questions du sujet et décisions de conception.
+
+## Import Open Library (niveau 4)
+
+L’accès à l’import est réservé aux bibliothécaires et administrateurs dans
+`/admin` → « Importer par ISBN ». Le formulaire accepte les ISBN-10 et ISBN-13
+valides, unitairement ou par lots de 50 maximum. Les réponses sont présentées
+avant toute écriture; chaque champ doit être sélectionné et confirmé. Pour une
+nouvelle édition, il faut explicitement choisir une œuvre correspondante ou
+confirmer la création d’une œuvre. Les auteurs existants ne sont jamais
+supprimés et aucun exemplaire n’est créé.
+
+Configurez `OPEN_LIBRARY_CONTACT_EMAIL` avec une adresse de contact valide
+avant d’utiliser l’API; sans cette valeur, aucune requête externe n’est émise.
+Les réponses réussies et les ISBN absents sont
+mises en cache pendant 24 heures; les appels non cachés sont limités à un par
+seconde par processus PHP. Les workers distincts n’utilisent pas de limiteur
+distribué; gardez les imports modérés si l’application est exécutée avec
+plusieurs workers. Les imports en masse destinés à la récolte de données ne
+sont pas pris en charge.
 
 ## Données de démonstration
 
@@ -160,12 +179,17 @@ php bin/console doctrine:schema:validate --env=test
 php vendor/bin/phpunit --configuration phpunit.dist.xml
 ```
 
-Les 50 tests vérifiés (195 assertions) couvrent les règles de circulation,
+Les 67 tests vérifiés (246 assertions) couvrent les règles de circulation,
 les actions back-office, la recherche et les filtres du catalogue, les
 redirections de connexion par rôle, l'accès et la propriété des dossiers
 adhérents, le retrait d'une réservation attribuée, les calculs statistiques,
 les plages de dates, les jeux de données vides, l'accès réservé au personnel et
-le rejet d'un formulaire sans jeton CSRF. Les tests ouvrent une transaction
+le rejet d'un formulaire sans jeton CSRF. Le niveau 4 teste également les
+sommes de contrôle ISBN, la normalisation ISBN-10/13, le mapping et cache API,
+les erreurs HTTP, délais dépassés et limite de requêtes, les confirmations
+sélectives, la non-création d'exemplaires, l’autorisation du personnel et la
+protection CSRF. Les réponses API sont simulées avec `MockHttpClient`; aucune
+disponibilité externe n’est requise. Les tests ouvrent une transaction
 par test et l'annulent; ils ne
 chargent ni ne modifient la base de développement. Vérifiez la base affichée par
 `php bin/console doctrine:migrations:status --env=test` avant tout test si la
@@ -180,8 +204,7 @@ php bin/console app:reservations:expire
 
 ## Prochaines étapes
 
-1. Intégrer Open Library par ISBN, en import unitaire et par lot.
-2. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider
+1. Ajouter l'application au Compose, puis rédiger `INSTALL.md` et valider
    l'installation sur une machine propre.
 
 ## Livrables du challenge

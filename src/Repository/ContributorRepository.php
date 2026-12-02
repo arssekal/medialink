@@ -13,4 +13,15 @@ class ContributorRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Contributor::class);
     }
+
+    public function findOneByNormalizedDisplayName(string $displayName): ?Contributor
+    {
+        return $this->createQueryBuilder('contributor')
+            ->where('LOWER(TRIM(contributor.displayName)) = :displayName')
+            ->setParameter('displayName', mb_strtolower(trim($displayName)))
+            ->orderBy('contributor.id', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
 }

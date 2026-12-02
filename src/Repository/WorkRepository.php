@@ -20,6 +20,18 @@ class WorkRepository extends ServiceEntityRepository
         parent::__construct($registry, Work::class);
     }
 
+    /** @return list<Work> */
+    public function findExactTitle(string $title): array
+    {
+        return $this->createQueryBuilder('work')
+            ->where('LOWER(TRIM(work.title)) = :title')
+            ->setParameter('title', mb_strtolower(trim($title)))
+            ->orderBy('work.id', 'DESC')
+            ->setMaxResults(20)
+            ->getQuery()
+            ->getResult();
+    }
+
     /**
      * @return array{items: list<Work>, total: int}
      */

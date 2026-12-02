@@ -24,6 +24,19 @@ class EditionRepository extends ServiceEntityRepository
         return $this->findOneBy(['isbn' => $normalized]);
     }
 
+    /**
+     * @param list<string> $isbns Normalized ISBN-13 and, when available, ISBN-10 aliases
+     */
+    public function findOneByIsbnAliases(array $isbns): ?Edition
+    {
+        return $this->createQueryBuilder('edition')
+            ->where('edition.isbn IN (:isbns)')
+            ->setParameter('isbns', $isbns)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
     public function findForUpdate(int $id): ?Edition
     {
         $this->assertActiveTransaction();
