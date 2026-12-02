@@ -92,6 +92,28 @@ final class CatalogueControllerTest extends WebTestCase
         self::assertStringContainsString('1 disponible', $crawler->html());
     }
 
+    public function testCatalogueShowsFrenchFallbackWhenNoCoverExists(): void
+    {
+        $crawler = $this->client->request('GET', '/catalogue', ['q' => $this->work->getTitle()]);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Couverture non disponible', $crawler->html());
+    }
+
+    public function testCatalogueShowsCoverUrlWhenAvailable(): void
+    {
+        $this->work->getEditions()->first()->setCoverUrl('https://covers.example.test/test.jpg');
+        $this->entityManager->flush();
+
+        $crawler = $this->client->request('GET', '/catalogue', ['q' => $this->work->getTitle()]);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(
+            'https://covers.example.test/test.jpg',
+            $crawler->filter('.book-cover img')->first()->attr('src'),
+        );
+    }
+
     public function testCatalogueResultsArePaginated(): void
     {
         $token = bin2hex(random_bytes(6));

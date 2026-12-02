@@ -36,6 +36,14 @@ class MemberProfile
     #[Assert\Length(max: 32)]
     private string $memberNumber;
 
+    #[ORM\Column(name: 'first_name', length: 100, nullable: true)]
+    #[Assert\Length(max: 100)]
+    private ?string $firstName = null;
+
+    #[ORM\Column(name: 'last_name', length: 100, nullable: true)]
+    #[Assert\Length(max: 100)]
+    private ?string $lastName = null;
+
     /** @var Collection<int, Loan> */
     #[ORM\OneToMany(targetEntity: Loan::class, mappedBy: 'memberProfile')]
     private Collection $loans;
@@ -44,11 +52,18 @@ class MemberProfile
     #[ORM\OneToMany(targetEntity: Reservation::class, mappedBy: 'memberProfile')]
     private Collection $reservations;
 
-    public function __construct(Account $account, SubscriptionPlan $subscriptionPlan, string $memberNumber)
-    {
+    public function __construct(
+        Account $account,
+        SubscriptionPlan $subscriptionPlan,
+        string $memberNumber,
+        ?string $firstName = null,
+        ?string $lastName = null,
+    ) {
         $this->account = $account;
         $this->subscriptionPlan = $subscriptionPlan;
         $this->memberNumber = trim($memberNumber);
+        $this->setFirstName($firstName);
+        $this->setLastName($lastName);
         $this->loans = new ArrayCollection();
         $this->reservations = new ArrayCollection();
         $account->setMemberProfile($this);
@@ -62,7 +77,14 @@ class MemberProfile
 
     public function __toString(): string
     {
-        return sprintf('%s — %s', $this->memberNumber, $this->account->getEmail());
+        return sprintf('%s — %s', $this->memberNumber, $this->getDisplayName());
+    }
+
+    public function getDisplayName(): string
+    {
+        $name = trim(implode(' ', array_filter([$this->firstName, $this->lastName])));
+
+        return $name !== '' ? $name : $this->account->getEmail();
     }
 
     public function getAccount(): Account
@@ -118,6 +140,30 @@ class MemberProfile
     public function setMemberNumber(string $memberNumber): self
     {
         $this->memberNumber = trim($memberNumber);
+
+        return $this;
+    }
+
+    public function getFirstName(): ?string
+    {
+        return $this->firstName;
+    }
+
+    public function setFirstName(?string $firstName): self
+    {
+        $this->firstName = $firstName === null || trim($firstName) === '' ? null : trim($firstName);
+
+        return $this;
+    }
+
+    public function getLastName(): ?string
+    {
+        return $this->lastName;
+    }
+
+    public function setLastName(?string $lastName): self
+    {
+        $this->lastName = $lastName === null || trim($lastName) === '' ? null : trim($lastName);
 
         return $this;
     }

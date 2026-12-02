@@ -5,7 +5,7 @@
 {% block body %}
     <header class="mb-4">
         <p class="text-uppercase text-primary fw-semibold mb-1">Espace adhérent</p>
-        <h1 class="h2">Bonjour, {{ member.account.email }}</h1>
+        <h1 class="h2">Bonjour, {{ member.displayName }}</h1>
         <p class="text-secondary mb-0">Numéro adhérent : {{ member.memberNumber }} · Formule : {{ member.subscriptionPlan.name }}</p>
     </header>
 

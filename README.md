@@ -49,7 +49,7 @@ Les comptes de démonstration et leur mot de passe sont dans
 
 ## Vérification
 
-La suite automatisée a réussi : **68 tests, 248 assertions**. Elle utilise une
+La suite automatisée a réussi : **71 tests, 255 assertions**. Elle utilise une
 base de test séparée. Les vérifications Docker et leurs limites sont dans
 [docs/AUDIT.md](docs/AUDIT.md).
 

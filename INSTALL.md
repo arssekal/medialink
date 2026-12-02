@@ -86,7 +86,7 @@ Avec un fichier local, utilisez :
 docker compose --env-file .env.local --profile test run --build --rm test-runner
 ```
 
-Résultat vérifié : **68 tests et 248 assertions réussis**. Les tests ne purgent
+Résultat vérifié : **71 tests et 255 assertions réussis**. Les tests ne purgent
 pas la base de démonstration.
 
 ## 8. Arrêter et reprendre

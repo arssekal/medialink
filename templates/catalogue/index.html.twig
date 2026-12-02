@@ -53,7 +53,17 @@
             {% for work in works %}
                 <div class="col">
                     <article class="card catalogue-card">
-                        <div class="book-cover" aria-hidden="true">MediaLink</div>
+                        {% set coverEdition = work.editions|filter(edition => edition.coverUrl)|first %}
+                        {% if coverEdition %}
+                            <div class="book-cover">
+                                <img src="{{ coverEdition.coverUrl }}" alt="Couverture de {{ work.title }}" loading="lazy">
+                            </div>
+                        {% else %}
+                            <div class="book-cover book-cover-fallback" aria-label="Couverture non disponible">
+                                <span aria-hidden="true">Livre</span>
+                                <span>Couverture non disponible</span>
+                            </div>
+                        {% endif %}
                         <div class="card-body">
                             <h2 class="h5"><a class="text-decoration-none" href="{{ path('catalogue_show', {id: work.id}) }}">{{ work.title }}</a></h2>
                             {% if work.authors|length %}

@@ -3,6 +3,11 @@
 Le sujet 4 laisse certains choix ouverts. Voici les réponses retenues et leur
 raison.
 
+## 2026-12-02 — Données de démonstration
+
+- Le profil garde un prénom et un nom facultatifs. Les anciens profils restent
+  valides et affichent leur adresse courriel si ces champs sont vides.
+
 ## 2026-12-01 — Les cinq questions du sujet
 
 ### 1. Deux éditions sont-elles la même œuvre ?

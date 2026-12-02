@@ -45,7 +45,7 @@ final class MemberProfileCrudController extends AdminCrudController
     {
         return $crud->setEntityLabelInSingular('adhérent')
             ->setEntityLabelInPlural('adhérents')
-            ->setSearchFields(['memberNumber', 'account.email'])
+            ->setSearchFields(['memberNumber', 'firstName', 'lastName', 'account.email'])
             ->setDefaultSort(['memberNumber' => 'ASC'])
             ->setPaginatorPageSize(25)
             ->setEntityPermission('ROLE_LIBRARIAN');
@@ -69,6 +69,8 @@ final class MemberProfileCrudController extends AdminCrudController
 
         yield AssociationField::new('subscriptionPlan', 'Formule d’abonnement')->autocomplete();
         yield TextField::new('memberNumber', 'Numéro d’adhérent')->setMaxLength(32);
+        yield TextField::new('firstName', 'Prénom')->setMaxLength(100);
+        yield TextField::new('lastName', 'Nom')->setMaxLength(100);
     }
 
     public function configureFilters(\EasyCorp\Bundle\EasyAdminBundle\Config\Filters $filters): \EasyCorp\Bundle\EasyAdminBundle\Config\Filters

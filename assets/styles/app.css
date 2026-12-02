@@ -26,6 +26,22 @@ body {
     min-height: 9rem;
 }
 
+.book-cover img {
+    height: 9rem;
+    object-fit: contain;
+    width: 100%;
+}
+
+.book-cover-fallback {
+    flex-direction: column;
+    gap: .35rem;
+    font-size: .9rem;
+}
+
+.book-cover-fallback span:first-child {
+    font-size: 1.8rem;
+}
+
 .login-card {
     background: #fff;
     border: 1px solid #e3e8ee;

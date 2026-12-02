@@ -77,6 +77,8 @@ erDiagram
         bigint account_id FK "Unique"
         bigint subscription_plan_id FK
         string member_number UK
+        string first_name "Nullable"
+        string last_name "Nullable"
     }
     LOAN {
         bigint id PK

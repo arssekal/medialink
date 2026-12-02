@@ -20,7 +20,6 @@ use App\Entity\Work;
 use App\Entity\WorkAuthor;
 use App\Enum\CopyCondition;
 use App\Enum\EditionCreditRole;
-use App\Enum\EditionFormat;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Faker\Factory;
@@ -41,6 +40,17 @@ final class AppFixtures extends Fixture
     private const MEMBER_PASSWORD = 'MediaLink-Membre-2026!';
     private const LIBRARIAN_PASSWORD = 'MediaLink-Biblio-2026!';
     private const ADMIN_PASSWORD = 'MediaLink-Admin-2026!';
+    private const MEMBER_FIRST_NAMES = [
+        'Amina', 'Youssef', 'Salma', 'Mehdi', 'Nadia', 'Omar', 'Khadija', 'Anas',
+        'Imane', 'Hamza', 'Lina', 'Amine', 'Sara', 'Rachid', 'Meryem', 'Karim',
+        'Nour', 'Yasmina', 'Samir', 'Hajar', 'Marie', 'Thomas', 'Camille', 'Sophie',
+    ];
+    private const MEMBER_LAST_NAMES = [
+        'El Amrani', 'Benali', 'Alaoui', 'Bennani', 'Idrissi', 'El Fassi',
+        'Berrada', 'Chraïbi', 'Tazi', 'Lahlou', 'Mansouri', 'Bouzid',
+        'Lamrani', 'Belkadi', 'Zahraoui', 'Saïdi', 'Kabbaj', 'El Khayat',
+        'Ouazzani', 'Rahmani', 'Martin', 'Bernard', 'Moreau', 'Laurent',
+    ];
 
     private Generator $faker;
 
@@ -70,14 +80,7 @@ final class AppFixtures extends Fixture
             $manager->persist($plan);
         }
 
-        $contributors = [];
-        for ($index = 0; $index < 100; ++$index) {
-            $contributor = new Contributor($this->faker->name());
-            $contributors[] = $contributor;
-            $manager->persist($contributor);
-        }
-
-        [, $editions] = $this->createCatalogue($manager, $contributors);
+        [, $editions] = $this->createCatalogue($manager);
         $copies = $this->createCopies($manager, $editions, $branches);
         $members = $this->createMembers($manager, $plans);
         $this->createStaffAccounts($manager);
@@ -96,72 +99,64 @@ final class AppFixtures extends Fixture
     }
 
     /**
-     * @param list<Contributor> $contributors
-     *
      * @return array{list<Work>, list<Edition>}
      */
-    private function createCatalogue(ObjectManager $manager, array $contributors): array
+    private function createCatalogue(ObjectManager $manager): array
     {
         $works = [];
         $editions = [];
-        $formats = EditionFormat::cases();
-        $isbnSequence = 1;
+        $contributors = [];
 
-        for ($index = 0; $index < self::WORK_COUNT; ++$index) {
-            $work = new Work(
-                sprintf('%s (%03d)', $this->faker->sentence(3), $index + 1),
-                $this->faker->optional(0.75)->paragraph(),
-            );
+        foreach (DemoCatalogue::records() as $index => $record) {
+            $work = new Work($record['title'], $record['description']);
             $works[] = $work;
             $manager->persist($work);
 
-            $authorCount = $index % 5 === 0 ? 2 : 1;
-            for ($authorOrder = 0; $authorOrder < $authorCount; ++$authorOrder) {
-                $author = $contributors[($index + 17 * $authorOrder) % count($contributors)];
-                $manager->persist(new WorkAuthor($work, $author, $authorOrder));
+            $authorNames = array_map('trim', explode(' et ', $record['author']));
+            foreach ($authorNames as $authorOrder => $authorName) {
+                if (!isset($contributors[$authorName])) {
+                    $contributors[$authorName] = new Contributor($authorName);
+                    $manager->persist($contributors[$authorName]);
+                }
+                $manager->persist(new WorkAuthor($work, $contributors[$authorName], $authorOrder));
             }
 
-            $editionFormats = [$formats[$index % count($formats)]];
+            $editionFormats = [$record['format']];
             if ($index % 8 === 0) {
-                $editionFormats[] = $formats[($index + 1) % count($formats)];
+                $editionFormats[] = $record['format'];
             }
 
             foreach ($editionFormats as $format) {
                 $edition = new Edition($work, $format);
-                $edition->setPublisher($this->faker->company());
-                $edition->setPublicationYear($this->faker->numberBetween(1950, 2025));
-
-                if ($format !== EditionFormat::DVD && count($editions) % 7 !== 0) {
-                    $edition->setIsbn($this->makeIsbn13($isbnSequence++));
-                }
-
-                if (count($editions) % 4 === 0) {
-                    $edition->setCoverUrl(sprintf('https://covers.medialink.test/edition-%04d.jpg', count($editions) + 1));
-                }
-
                 $editions[] = $edition;
                 $manager->persist($edition);
 
-                $editionIndex = count($editions) - 1;
-                if ($editionIndex % 6 === 0) {
-                    $manager->persist(new EditionCredit(
-                        $edition,
-                        $contributors[($editionIndex + 31) % count($contributors)],
-                        EditionCreditRole::TRANSLATOR,
-                    ));
+                if ($record['title'] === 'Le Livre de la jungle') {
+                    foreach (['Louis Fabulet', 'Robert d’Humières'] as $translatorName) {
+                        $contributors[$translatorName] ??= new Contributor($translatorName);
+                        $manager->persist($contributors[$translatorName]);
+                        $manager->persist(new EditionCredit(
+                            $edition,
+                            $contributors[$translatorName],
+                            EditionCreditRole::TRANSLATOR,
+                        ));
+                    }
                 }
-                if ($editionIndex % 9 === 0) {
+                if (in_array('Albert Uderzo', $authorNames, true)) {
+                    $illustratorName = 'Albert Uderzo';
+                    $contributors[$illustratorName] ??= new Contributor($illustratorName);
+                    $manager->persist($contributors[$illustratorName]);
                     $manager->persist(new EditionCredit(
                         $edition,
-                        $contributors[($editionIndex + 47) % count($contributors)],
+                        $contributors[$illustratorName],
                         EditionCreditRole::ILLUSTRATOR,
                     ));
                 }
             }
         }
 
-        if (count($editions) !== self::EDITION_COUNT) {
-            throw new \LogicException('The fixture edition count does not match its configured quantity.');
+        if (count($works) !== self::WORK_COUNT || count($editions) !== self::EDITION_COUNT) {
+            throw new \LogicException('The fixture catalogue counts do not match their configured quantities.');
         }
 
         return [$works, $editions];
@@ -221,7 +216,16 @@ final class AppFixtures extends Fixture
                 $account->setPasswordHash($samplePasswordHash);
             }
 
-            $member = new MemberProfile($account, $plans[$index % count($plans)], sprintf('ADH-%06d', $number));
+            $member = new MemberProfile(
+                $account,
+                $plans[$index % count($plans)],
+                sprintf('ADH-%06d', $number),
+                self::MEMBER_FIRST_NAMES[$index % count(self::MEMBER_FIRST_NAMES)],
+                self::MEMBER_LAST_NAMES[
+                    (intdiv($index, count(self::MEMBER_FIRST_NAMES)) + $index % count(self::MEMBER_FIRST_NAMES))
+                    % count(self::MEMBER_LAST_NAMES)
+                ],
+            );
             $members[] = $member;
             $manager->persist($account);
             $manager->persist($member);
@@ -415,14 +419,4 @@ final class AppFixtures extends Fixture
         return (int) $dueDay->diff($closedDay)->format('%a');
     }
 
-    private function makeIsbn13(int $sequence): string
-    {
-        $firstTwelveDigits = sprintf('978%09d', $sequence);
-        $sum = 0;
-        for ($index = 0; $index < 12; ++$index) {
-            $sum += (int) $firstTwelveDigits[$index] * ($index % 2 === 0 ? 1 : 3);
-        }
-
-        return $firstTwelveDigits.((10 - $sum % 10) % 10);
-    }
 }

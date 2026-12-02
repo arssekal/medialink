@@ -44,7 +44,7 @@ final class MemberPortalControllerTest extends WebTestCase
         $this->copy = new Copy($this->edition, $this->branch, 'MEM-INV-'.$token);
         $plan = new SubscriptionPlan('MEMPLAN'.$token, 'Member test plan', 3, 14);
         $this->account = new Account('portal-'.$token.'@example.test', 'test-hash');
-        $this->member = new MemberProfile($this->account, $plan, 'MEMBER-'.$token);
+        $this->member = new MemberProfile($this->account, $plan, 'MEMBER-'.$token, 'Amina', 'El Amrani');
 
         foreach ([$this->branch, $work, $this->edition, $this->copy, $plan, $this->account, $this->member] as $entity) {
             $this->entityManager->persist($entity);
@@ -75,10 +75,21 @@ final class MemberPortalControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/mon-espace');
 
         self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Bonjour, Amina El Amrani', $crawler->html());
         self::assertStringContainsString('Portal work', $crawler->html());
         self::assertStringContainsString('Prêts en cours', $crawler->html());
         self::assertStringContainsString('Mes réservations', $crawler->html());
         self::assertSame(LoanStatus::ACTIVE, $loan->getStatus());
+    }
+
+    public function testDashboardFallsBackToEmailForProfilesWithoutNames(): void
+    {
+        $this->member->setFirstName(null)->setLastName(null);
+        $this->entityManager->flush();
+        $crawler = $this->client->request('GET', '/mon-espace');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Bonjour, '.$this->account->getEmail(), $crawler->html());
     }
 
     public function testStaffAccountCannotAccessMemberPortal(): void

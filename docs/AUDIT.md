@@ -14,7 +14,7 @@
 
 ## Vérifications réussies
 
-- **Tests :** 68 tests et 248 assertions réussis sur une base de test isolée.
+- **Tests :** 71 tests et 255 assertions réussis sur une base de test isolée.
 - **Base :** mappings et schéma synchronisés. Une nouvelle base a reçu les
   migrations et les données de démonstration.
 - **Persistance :** après redémarrage, la base gardait 320 œuvres,
