@@ -59,6 +59,7 @@ base de test séparée. Les vérifications Docker et leurs limites sont dans
 - [docs/MODELE.md](docs/MODELE.md) — données et diagramme complet.
 - [docs/DECISIONS.md](docs/DECISIONS.md) — choix métier et réponses au sujet.
 - [docs/AUDIT.md](docs/AUDIT.md) — vérifications et limites.
+- [LISEZMOI.md](docs/LISEZMOI.md) — utilisation de l'IA et retours d'expérience.
 
 ## Remise du challenge
 

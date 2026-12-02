@@ -1,23 +1,27 @@
-\documentclass[10pt,a4paper]{article}
+\documentclass[11pt,a4paper]{article}
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[french]{babel}
 \usepackage{lmodern}
 \usepackage{microtype}
-\usepackage[a4paper,margin=1.55cm]{geometry}
+\usepackage[a4paper,margin=2cm]{geometry}
 \usepackage{xcolor}
+\usepackage{setspace}
 \usepackage{hyperref}
 
 \definecolor{medialinkblue}{HTML}{145DA0}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.25em}
-\hypersetup{hidelinks,pdftitle={Note conceptuelle MediaLink},pdfauthor={Arssekal Lhoussaine}}
+\setlength{\parskip}{0.45em}
+\setstretch{1.06}
+\hypersetup{colorlinks=true,urlcolor=medialinkblue,pdftitle={Note conceptuelle MediaLink},pdfauthor={Arssekal Lhoussaine}}
 
 \newcommand{\topic}[2]{%
-  \vspace{0.24em}%
-  \noindent\textcolor{medialinkblue}{\textbf{\sffamily #1}}\enspace #2\par
+  \par\addvspace{0.45em}%
+  \noindent\textcolor{medialinkblue}{\textbf{\sffamily #1}}\par
+  \vspace{0.1em}%
+  #2\par
 }
 
 \begin{document}
@@ -25,9 +29,10 @@
 \begin{center}
   {\Large\bfseries\color{medialinkblue} MediaLink}\\[0.2em]
   {\normalsize Note conceptuelle — Sujet 4 : Gestion d'un réseau de médiathèques}\\[0.35em]
-  {\small Arssekal Lhoussaine}
+  {\small Arssekal Lhoussaine}\\[0.1em]
+  {\small\url{https://github.com/arssekal/medialink}}
 \end{center}
-\vspace{-0.2em}
+\vspace{-0.25em}
 \hrule
 \vspace{0.25em}
 
@@ -64,12 +69,13 @@ les écrans qui les utilisent. J'ai conservé un historique Git progressif,
 avec des commits réguliers et ciblés.}
 
 \topic{5. IA, vérification et corrections}{%
-J'ai utilisé ChatGPT et GitHub Copilot pour explorer des solutions, accélérer
-les tâches répétitives et relire certains changements. Je n'ai pas considéré
-leurs propositions comme des preuves : je les ai confrontées aux exigences,
-aux migrations et au comportement attendu, puis j'ai corrigé les incohérences
-repérées. La suite actuelle compte 71 tests et 255 assertions. J'ai également
-vérifié les mappings et le schéma sur une base de test isolée.}
+ChatGPT m'a guidé dans la compréhension du sujet, la planification et
+l'exploration de solutions. GitHub Copilot m'a aidé à implémenter le code,
+les tests et la documentation. J'ai vérifié les résultats avec les exigences
+et les tests. Par exemple, j'ai corrigé le retrait d'un exemplaire réservé :
+seul l'adhérent auquel il est attribué peut l'emprunter. La suite compte
+71 tests et 255 assertions. J'ai aussi vérifié les mappings et le schéma sur
+une base de test isolée.}
 
 \topic{6. Avec une semaine de plus}{%
 Je renforcerais d'abord les tests de concurrence sur plusieurs transactions
